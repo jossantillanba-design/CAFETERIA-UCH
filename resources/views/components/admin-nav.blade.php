@@ -35,10 +35,10 @@
         <aside class="no-print fixed inset-y-0 left-0 z-50 flex sidebar-panel flex-col overflow-hidden border-r border-white/5 bg-uch-navy shadow-uch-card">
             <!-- Marca -->
             <div class="flex items-center bg-uch-navy-dark px-3 py-5">
-                <a href="/" aria-label="Ir al inicio" class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white font-rubik font-bold text-uch-navy">UCH</a>
+                <a href="/" aria-label="Ir al inicio" class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white font-rubik font-bold text-uch-navy">HS</a>
                 <div class="sidebar-label min-w-0">
-                    <p class="truncate font-rubik text-body-md font-bold text-white">Comedor Admin</p>
-                    <p class="truncate text-body-sm text-white/60">Campus Los Olivos</p>
+                    <p class="truncate font-rubik text-body-md font-bold uppercase tracking-wide text-white">Grupo HASP Service</p>
+                    <p class="truncate text-body-sm text-white/60">Comedor UCH · Administración</p>
                 </div>
             </div>
 
