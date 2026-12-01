@@ -4,12 +4,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>{{ config('app.name', 'Cafetería UCH') }} · Acceso</title>
+
+    <title>{{ $title !== '' ? $title : config('app.name', 'Laravel').' · Comedor UCH' }}</title>
     <link rel="icon" type="image/svg+xml" href="{{ asset('images/uch-isotipo.svg') }}">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&family=DM+Serif+Display:ital@0;1&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&family=Rubik:wght@500;600;700;800&display=swap" rel="stylesheet">
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 
@@ -211,35 +212,19 @@
         }
     </style>
 </head>
-<body>
-<div class="guest-wrap">
-
-    <!-- Lado izquierdo decorativo -->
-    <div class="guest-side">
-        <div class="guest-side-bg"></div>
-        <div class="guest-side-content">
-            <div class="guest-side-logo">
-                <div class="guest-side-logo-icon">☕</div>
-                <div class="guest-side-logo-text">
-                    <strong>GRUPO HASP SERVICE</strong>
-                    <span>Cafetería UCH</span>
-                </div>
-            </div>
-            <h2 class="guest-side-heading">Tu comedor<br><em>universitario</em></h2>
-            <p class="guest-side-desc">Pide tu almuerzo en línea, elige tu menú del día y recógelo en caja sin hacer cola.</p>
-            <div class="guest-side-chips">
-                <span class="guest-side-chip">🕐 Lun–Vie 7am–5pm · Sáb 7am–3pm</span>
-                <span class="guest-side-chip">📍 Comedor UCH · Pabellón C 1er Piso</span>
-                <span class="guest-side-chip">💳 Efectivo, Tarjeta, Yape, Plin</span>
-            </div>
-        </div>
-    </div>
-
-    <!-- Lado derecho — formulario -->
-    <div class="guest-form-side">
+<body class="{{ $full ? 'min-h-screen bg-uch-bg font-sans text-uch-text antialiased' : 'min-h-screen flex flex-col sm:justify-center items-center pt-6 sm:pt-0 bg-uch-navy-dark' }}">
+    @if ($full)
         {{ $slot }}
-    </div>
+    @else
+        <div>
+            <a href="/">
+                <img src="{{ asset('images/uch-logo-blanco.svg') }}" alt="Comedor UCH" class="h-20 w-auto object-contain">
+            </a>
+        </div>
 
-</div>
+        <div class="w-full sm:max-w-md mt-6 px-6 py-4 bg-uch-surface shadow-uch-card-hover overflow-hidden sm:rounded-card">
+            {{ $slot }}
+        </div>
+    @endif
 </body>
 </html>

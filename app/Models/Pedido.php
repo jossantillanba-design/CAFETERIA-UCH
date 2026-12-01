@@ -27,6 +27,7 @@ class Pedido extends Model
         'atendido_por',
         'origen',
         'cliente_nombre_caja',
+        'cliente_codigo',
         'tipo_consumo',
         'estado',
         'total',
@@ -57,5 +58,25 @@ class Pedido extends Model
     public function atendidoPor(): BelongsTo
     {
         return $this->belongsTo(User::class, 'atendido_por');
+    }
+
+    public function esDeEmpleado(): bool
+    {
+        return $this->origen === self::ORIGEN_CAJA;
+    }
+
+    public function getOrigenEtiquetaAttribute(): string
+    {
+        return $this->esDeEmpleado() ? 'Empleado' : 'Cliente';
+    }
+
+    public function getNombreClienteAttribute(): string
+    {
+        return $this->cliente_nombre_caja ?: ($this->cliente?->name ?? 'Cliente en mostrador');
+    }
+
+    public function getCodigoClienteAttribute(): ?string
+    {
+        return $this->cliente_codigo ?: $this->cliente?->codigo_estudiante;
     }
 }

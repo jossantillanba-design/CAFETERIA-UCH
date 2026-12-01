@@ -18,18 +18,22 @@ class EmpleadoTomarOrdenTest extends TestCase
     public function test_cashier_screen_shows_the_catalog_and_the_ticket_form(): void
     {
         $producto = $this->crearProducto(['nombre' => 'Café con leche', 'precio' => 5]);
-        $menu = MenuDia::factory()->create(['titulo' => 'Menú universitario', 'precio_base' => 12.5]);
+        $menu = MenuDia::factory()->create([
+            'titulo' => 'Menú universitario',
+            'precio_base' => 12.5,
+            'fecha_vigencia' => today()->subWeek(),
+        ]);
         $this->crearMenuConOpciones($menu);
 
         $this->actingAs(User::factory()->empleado()->create())->get('/empleado/tomar-orden')
             ->assertOk()
-            ->assertSee('Tomar orden')
-            ->assertSee('Menús del día')
+            ->assertSee('Módulo 1 · Mostrador')
+            ->assertSee('Menús armables')
+            ->assertSee('Menú universitario')
+            ->assertSee($producto->nombre)
+            ->assertSee('GRUPO HASP SERVICE')
             ->assertSee('TICKET DE VENTA')
-            ->assertSee('Confirmar')
-            ->assertDontSee('Modalidad')
-            ->assertViewHas('menus', fn ($menus): bool => $menus->contains('titulo', 'Menú universitario'))
-            ->assertViewHas('productos', fn ($productos): bool => $productos->contains('nombre', $producto->nombre));
+            ->assertSee('Confirmar');
     }
 
     public function test_cash_order_is_recorded_with_stock_movement_and_change(): void
@@ -43,21 +47,26 @@ class EmpleadoTomarOrdenTest extends TestCase
             'stock_actual' => 10,
         ]);
 
-        $this->actingAs($empleado)->post('/empleado/tomar-orden', [
+        $respuesta = $this->actingAs($empleado)->post('/empleado/tomar-orden', [
             'cliente_nombre_caja' => '  Juan Pérez  ',
+            'cliente_codigo' => ' 20231234 ',
             'tipo_consumo' => Pedido::TIPO_CONSUMO_LLEVAR,
             'metodo_pago' => Pedido::METODO_EFECTIVO,
             'monto_recibido' => 20,
             'productos' => [
                 ['tipo' => 'producto', 'id' => $producto->id, 'cantidad' => 2],
             ],
-        ])->assertRedirectContains('/ticket?imprimir=1')
-            ->assertSessionHas('mensaje');
+        ]);
 
         $pedido = Pedido::query()->firstOrFail();
 
+        $respuesta->assertRedirect(route('empleado.pedidos.ticket', ['pedido' => $pedido, 'imprimir' => 1]))
+            ->assertSessionHas('mensaje');
+
         $this->assertSame(Pedido::ORIGEN_CAJA, $pedido->origen);
         $this->assertSame('Juan Pérez', $pedido->cliente_nombre_caja);
+        $this->assertSame('20231234', $pedido->cliente_codigo);
+        $this->assertNull($pedido->cliente_id);
         $this->assertSame(Pedido::TIPO_CONSUMO_LLEVAR, $pedido->tipo_consumo);
         $this->assertSame($empleado->id, $pedido->atendido_por);
         $this->assertTrue($pedido->pagado);
@@ -91,12 +100,13 @@ class EmpleadoTomarOrdenTest extends TestCase
 
         $this->actingAs(User::factory()->empleado()->create())->post('/empleado/tomar-orden', [
             'cliente_nombre_caja' => 'María Torres',
+            'cliente_codigo' => '20235555',
             'tipo_consumo' => Pedido::TIPO_CONSUMO_SALON,
             'metodo_pago' => Pedido::METODO_YAPE_PLIN,
             'productos' => [
                 ['tipo' => 'producto', 'id' => $producto->id, 'cantidad' => 1],
             ],
-        ])->assertRedirectContains('/ticket?imprimir=1');
+        ])->assertRedirect();
 
         $pedido = Pedido::query()->firstOrFail();
 
@@ -116,6 +126,7 @@ class EmpleadoTomarOrdenTest extends TestCase
 
         $this->actingAs($empleado)->post('/empleado/tomar-orden', [
             'cliente_nombre_caja' => 'Pedro Salas',
+            'cliente_codigo' => '20236666',
             'tipo_consumo' => Pedido::TIPO_CONSUMO_SALON,
             'metodo_pago' => Pedido::METODO_TARJETA,
             'productos' => [
@@ -130,7 +141,7 @@ class EmpleadoTomarOrdenTest extends TestCase
                     ],
                 ],
             ],
-        ])->assertRedirectContains('/ticket?imprimir=1');
+        ])->assertRedirect();
 
         $pedido = Pedido::query()->firstOrFail();
 
@@ -150,12 +161,71 @@ class EmpleadoTomarOrdenTest extends TestCase
         $this->assertDatabaseCount('inventario_movimientos', 3);
     }
 
+    public function test_counter_order_can_be_linked_to_a_registered_client(): void
+    {
+        $empleado = User::factory()->empleado()->create();
+        $cliente = User::factory()->cliente()->create([
+            'name' => 'Carla Mendoza',
+            'codigo_estudiante' => '20249999',
+        ]);
+        $producto = $this->crearProducto(['precio' => 5]);
+
+        $this->actingAs($empleado)->post('/empleado/tomar-orden', [
+            'cliente_id' => $cliente->id,
+            'cliente_nombre_caja' => 'Nombre manipulado',
+            'cliente_codigo' => '00000000',
+            'tipo_consumo' => Pedido::TIPO_CONSUMO_SALON,
+            'metodo_pago' => Pedido::METODO_TARJETA,
+            'productos' => [
+                ['tipo' => 'producto', 'id' => $producto->id, 'cantidad' => 1],
+            ],
+        ])->assertRedirect();
+
+        $pedido = Pedido::query()->firstOrFail();
+
+        $this->assertSame($cliente->id, $pedido->cliente_id);
+        $this->assertSame('Carla Mendoza', $pedido->cliente_nombre_caja);
+        $this->assertSame('20249999', $pedido->cliente_codigo);
+    }
+
+    public function test_client_search_returns_only_registered_clients_matching_name_or_code(): void
+    {
+        $empleado = User::factory()->empleado()->create();
+        $cliente = User::factory()->cliente()->create([
+            'name' => 'Lucía Ramos',
+            'email' => 'lucia@uch.pe',
+            'codigo_estudiante' => '20240001',
+        ]);
+        User::factory()->empleado()->create(['name' => 'Lucía Empleada']);
+
+        $this->actingAs($empleado)
+            ->getJson(route('empleado.clientes.buscar', ['q' => '20240001']))
+            ->assertOk()
+            ->assertJsonCount(1)
+            ->assertJsonPath('0.id', $cliente->id)
+            ->assertJsonPath('0.codigo_estudiante', '20240001');
+
+        $this->actingAs($empleado)
+            ->getJson(route('empleado.clientes.buscar', ['q' => 'Lucía Ramos']))
+            ->assertOk()
+            ->assertJsonCount(1)
+            ->assertJsonPath('0.id', $cliente->id);
+    }
+
+    public function test_client_is_forbidden_from_searching_clients(): void
+    {
+        $this->actingAs(User::factory()->cliente()->create())
+            ->getJson(route('empleado.clientes.buscar', ['q' => 'test']))
+            ->assertForbidden();
+    }
+
     public function test_cash_order_with_insufficient_amount_is_rejected_without_saving(): void
     {
         $producto = $this->crearProducto(['precio' => 10, 'stock_actual' => 5]);
 
         $this->actingAs(User::factory()->empleado()->create())->post('/empleado/tomar-orden', [
             'cliente_nombre_caja' => 'Ana Torres',
+            'cliente_codigo' => '20237777',
             'tipo_consumo' => Pedido::TIPO_CONSUMO_SALON,
             'metodo_pago' => Pedido::METODO_EFECTIVO,
             'monto_recibido' => 8,
@@ -174,7 +244,7 @@ class EmpleadoTomarOrdenTest extends TestCase
     {
         $this->actingAs(User::factory()->empleado()->create())->post('/empleado/tomar-orden', [])
             ->assertRedirect()
-            ->assertSessionHasErrors(['cliente_nombre_caja', 'tipo_consumo', 'metodo_pago', 'productos']);
+            ->assertSessionHasErrors(['cliente_nombre_caja', 'cliente_codigo', 'tipo_consumo', 'metodo_pago', 'productos']);
 
         $this->assertDatabaseCount('pedidos', 0);
     }

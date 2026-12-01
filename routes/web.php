@@ -6,6 +6,7 @@ use App\Http\Controllers\CategoriaController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\ClienteController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\Empleado\ClienteController as EmpleadoClienteController;
 use App\Http\Controllers\Empleado\HistorialController as EmpleadoHistorialController;
 use App\Http\Controllers\Empleado\PedidoController as EmpleadoPedidoController;
 use App\Http\Controllers\Empleado\TicketController as EmpleadoTicketController;
@@ -90,6 +91,7 @@ Route::middleware(['auth', 'rol:administrador'])->group(function () {
 Route::middleware(['auth', 'rol:empleado'])->prefix('empleado')->name('empleado.')->group(function () {
     Route::get('/tomar-orden', [TomarOrdenController::class, 'create'])->name('tomar-orden.create');
     Route::post('/tomar-orden', [TomarOrdenController::class, 'store'])->name('tomar-orden.store');
+    Route::get('/clientes/buscar', [EmpleadoClienteController::class, 'buscar'])->name('clientes.buscar');
     Route::get('/pedidos', [EmpleadoPedidoController::class, 'index'])->name('pedidos.index');
     Route::put('/pedidos/{pedido}/estado', [EmpleadoPedidoController::class, 'actualizarEstado'])->name('pedidos.estado');
     Route::get('/pedidos/{pedido}/ticket', [EmpleadoTicketController::class, 'show'])->name('pedidos.ticket');

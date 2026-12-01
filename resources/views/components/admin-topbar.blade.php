@@ -1,6 +1,6 @@
 @auth
     @if (in_array(auth()->user()->rol, ['administrador'], true))
-        <header class="no-print fixed left-[76px] right-0 top-0 z-40 flex h-16 items-center justify-between gap-4 bg-uch-surface px-4 sm:px-6 lg:left-[248px]" style="border-bottom: 1px solid var(--hasp-border, #EBEBEB);">
+        <header class="no-print topbar-operacion fixed right-0 top-0 z-40 flex h-16 items-center justify-between gap-4 border-b border-uch-border bg-uch-surface px-4 shadow-[0_1px_8px_rgba(0,0,0,0.04)] sm:px-6">
             <form method="GET" action="/admin/buscar" class="w-full max-w-md">
                 <div class="relative flex items-center">
                     <span class="material-symbols-outlined pointer-events-none absolute left-3 text-uch-muted text-[20px]">search</span>

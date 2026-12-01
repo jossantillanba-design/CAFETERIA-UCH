@@ -104,7 +104,39 @@
     <div class="hv-wrap">
         <x-flash-message />
 
-        <header class="hv-head hv-noprint">
+        @php
+            $estilosEstado = [
+                'entregado' => ['etiqueta' => 'bg-uch-teal/15 text-[#008779]', 'punto' => 'bg-uch-teal', 'texto' => 'Entregado'],
+                'cancelado' => ['etiqueta' => 'bg-uch-coral/10 text-uch-coral-dark', 'punto' => 'bg-uch-coral', 'texto' => 'Anulado'],
+            ];
+
+            $metodosPago = [
+                'efectivo' => 'Efectivo',
+                'yape_plin' => 'Yape/Plin',
+                'tarjeta' => 'Tarjeta POS',
+            ];
+
+            $origenes = [
+                'todos' => 'Todos los orígenes',
+                'web' => 'Cliente (web)',
+                'caja' => 'Empleado (mostrador)',
+            ];
+
+            $metodosFiltro = [
+                'todos' => 'Todos los métodos',
+                'efectivo' => 'Efectivo',
+                'yape_plin' => 'Yape/Plin',
+                'tarjeta' => 'Tarjeta POS',
+            ];
+
+            $tarjetasArqueo = [
+                ['etiqueta' => 'Efectivo', 'valor' => $arqueo['efectivo'], 'icono' => 'payments', 'acento' => 'bg-uch-teal'],
+                ['etiqueta' => 'Yape/Plin', 'valor' => $arqueo['billeteras'], 'icono' => 'account_balance_wallet', 'acento' => 'bg-uch-blue'],
+                ['etiqueta' => 'Tarjeta POS', 'valor' => $arqueo['tarjeta'], 'icono' => 'credit_card', 'acento' => 'bg-uch-cyan'],
+            ];
+        @endphp
+
+        <header class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
                 <h1 class="hv-title">Historial y cuadre de caja</h1>
                 <p class="hv-sub">{{ ucfirst($textoRango) }}</p>
@@ -248,9 +280,10 @@
                     <tbody>
                         @forelse ($historial as $pedido)
                             @php
-                                $estilo = $estilosEstado[$pedido->estado] ?? $estilosEstado['pendiente'];
-                                $nombreCliente = $pedido->cliente_nombre_caja ?: ($pedido->cliente->name ?? 'Mostrador');
-                                $esCaja = $pedido->origen === \App\Models\Pedido::ORIGEN_CAJA;
+                                $estilo = $estilosEstado[$pedido->estado] ?? $estilosEstado['entregado'];
+                                $nombreCliente = $pedido->nombre_cliente;
+                                $codigoCliente = $pedido->codigo_cliente;
+                                $esCaja = $pedido->esDeEmpleado();
                             @endphp
                             <tr>
                                 <td class="hv-num">
@@ -259,9 +292,35 @@
                                         <span class="hv-sm">{{ $pedido->codigo_transaccion }}</span>
                                     @endif
                                 </td>
-                                <td>
-                                    <strong style="font-weight: 600;">{{ $nombreCliente }}</strong>
-                                    <span class="hv-sm">{{ $esCaja ? 'Mostrador' : 'Web' }}</span>
+                                <td class="px-4 py-3.5">
+                                    <span class="block text-label-lg font-semibold text-uch-text">{{ $nombreCliente }}</span>
+                                    <span class="text-body-sm text-uch-muted">
+                                        {{ $esCaja ? 'Empleado' : 'Cliente' }}{{ $codigoCliente ? ' · Código '.$codigoCliente : '' }}
+                                    </span>
+                                </td>
+                                <td class="max-w-[280px] px-4 py-3.5 text-body-sm text-uch-text">
+                                    <span class="block truncate" title="{{ $pedido->resumen }}">{{ $pedido->resumen }}</span>
+                                </td>
+                                <td class="px-4 py-3.5">
+                                    <span class="inline-flex items-center gap-1 rounded-full bg-uch-bg px-2.5 py-1 text-label-md text-uch-muted">
+                                        <span class="material-symbols-outlined text-[14px] text-uch-blue">payments</span>
+                                        {{ $metodosPago[$pedido->metodo_pago] ?? ($pedido->metodo_pago ?: 'Sin registro') }}
+                                    </span>
+                                </td>
+                                <td class="whitespace-nowrap px-4 py-3.5 font-rubik text-body-md font-bold text-uch-navy">S/ {{ number_format((float) $pedido->total, 2) }}</td>
+                                <td class="px-4 py-3.5">
+                                    <span class="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-label-md font-bold {{ $estilo['etiqueta'] }}">
+                                        <span class="h-2 w-2 rounded-full {{ $estilo['punto'] }}"></span>
+                                        {{ $estilo['texto'] }}
+                                    </span>
+                                </td>
+                                <td class="whitespace-nowrap px-4 py-3.5 text-body-sm text-uch-muted">{{ $pedido->updated_at->format('h:i a') }}</td>
+                                <td class="px-4 py-3.5 text-right">
+                                    <a href="{{ route('empleado.pedidos.ticket', $pedido) }}"
+                                       class="inline-flex items-center gap-1 rounded-md px-3 py-1 text-label-md font-bold text-uch-blue transition-colors hover:bg-uch-bg">
+                                        Ver ticket
+                                        <span class="material-symbols-outlined text-[16px]">visibility</span>
+                                    </a>
                                 </td>
                                 <td><div class="hv-resumen" title="{{ $pedido->resumen }}">{{ $pedido->resumen }}</div></td>
                                 <td>{{ $metodosPago[$pedido->metodo_pago] ?? ($pedido->metodo_pago ?: 'Sin registro') }}</td>

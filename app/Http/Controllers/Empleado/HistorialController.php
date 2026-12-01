@@ -206,6 +206,7 @@ class HistorialController extends Controller
                 $query->where('name', 'like', '%'.$buscar.'%')
                     ->orWhere('email', 'like', '%'.$buscar.'%');
             })->orWhere('cliente_nombre_caja', 'like', '%'.$buscar.'%')
+                ->orWhere('cliente_codigo', 'like', '%'.$buscar.'%')
                 ->orWhere('codigo_transaccion', 'like', '%'.$buscar.'%');
         });
     }

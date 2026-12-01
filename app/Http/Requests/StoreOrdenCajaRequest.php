@@ -19,7 +19,9 @@ class StoreOrdenCajaRequest extends FormRequest
     public function rules(): array
     {
         $reglas = [
+            'cliente_id' => ['nullable', 'integer', Rule::exists('users', 'id')->where('rol', 'cliente')],
             'cliente_nombre_caja' => ['required', 'string', 'max:120'],
+            'cliente_codigo' => ['required', 'string', 'max:30'],
             'tipo_consumo' => ['required', Rule::in([Pedido::TIPO_CONSUMO_SALON, Pedido::TIPO_CONSUMO_LLEVAR])],
             'metodo_pago' => ['required', Rule::in([Pedido::METODO_EFECTIVO, Pedido::METODO_YAPE_PLIN, Pedido::METODO_TARJETA])],
             'monto_recibido' => Rule::when(
@@ -67,6 +69,9 @@ class StoreOrdenCajaRequest extends FormRequest
         return [
             'cliente_nombre_caja.required' => 'Ingresa el nombre del cliente para llamarlo en barra.',
             'cliente_nombre_caja.max' => 'El nombre del cliente no puede superar los 120 caracteres.',
+            'cliente_codigo.required' => 'Ingresa el código de estudiante del cliente.',
+            'cliente_codigo.max' => 'El código de estudiante no puede superar los 30 caracteres.',
+            'cliente_id.exists' => 'El cliente seleccionado no existe o no tiene rol de cliente.',
             'tipo_consumo.required' => 'Elige la modalidad de consumo.',
             'metodo_pago.required' => 'Elige el método de pago.',
             'monto_recibido.required' => 'Ingresa el monto recibido en efectivo.',
@@ -82,10 +87,9 @@ class StoreOrdenCajaRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        if ($this->has('cliente_nombre_caja')) {
-            $this->merge([
-                'cliente_nombre_caja' => trim((string) $this->input('cliente_nombre_caja')),
-            ]);
-        }
+        $this->merge([
+            'cliente_nombre_caja' => trim((string) $this->input('cliente_nombre_caja', '')),
+            'cliente_codigo' => trim((string) $this->input('cliente_codigo', '')),
+        ]);
     }
 }
