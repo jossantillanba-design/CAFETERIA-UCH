@@ -13,6 +13,7 @@ use App\Http\Controllers\Empleado\TicketController as EmpleadoTicketController;
 use App\Http\Controllers\Empleado\TomarOrdenController;
 use App\Http\Controllers\InventarioController;
 use App\Http\Controllers\InventarioMovimientoController;
+use App\Http\Controllers\MediaController;
 use App\Http\Controllers\MenuComponenteController;
 use App\Http\Controllers\MenuDiaController;
 use App\Http\Controllers\MenuImagenController;
@@ -36,6 +37,7 @@ Route::get('/', function () {
 })->name('dashboard');
 
 Route::get('/menu', [ProductoController::class, 'index']);
+Route::get('/media/{imagen}', [MediaController::class, 'show'])->whereNumber('imagen');
 
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');

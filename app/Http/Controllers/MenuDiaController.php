@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\MenuComponente;
 use App\Models\MenuDia;
-use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;

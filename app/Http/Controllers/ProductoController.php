@@ -3,15 +3,16 @@
 namespace App\Http\Controllers;
 
 use App\Models\Categoria;
+use App\Models\Imagen;
 use App\Models\InventarioMovimiento;
 use App\Models\MenuDia;
 use App\Models\Producto;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class ProductoController extends Controller
@@ -191,6 +192,11 @@ class ProductoController extends Controller
     // Guarda el nuevo producto y su stock inicial
     public function store(Request $request): RedirectResponse
     {
+        return $this->conDiagnostico(fn () => $this->guardarNuevo($request), 'No se pudo crear el producto');
+    }
+
+    private function guardarNuevo(Request $request): RedirectResponse
+    {
         $datos = $request->validate([
             'categoria_id' => 'nullable|exists:categorias,id',
             'nombre' => 'required|string|max:120',
@@ -255,6 +261,11 @@ class ProductoController extends Controller
     // Guarda los cambios. El stock se ajusta solo desde Inventario.
     public function update(Request $request, Producto $producto): RedirectResponse
     {
+        return $this->conDiagnostico(fn () => $this->guardarCambios($request, $producto), 'No se pudo guardar el producto');
+    }
+
+    private function guardarCambios(Request $request, Producto $producto): RedirectResponse
+    {
         $datos = $request->validate([
             'categoria_id' => 'nullable|exists:categorias,id',
             'nombre' => 'required|string|max:120',
@@ -277,6 +288,8 @@ class ProductoController extends Controller
         $imagenSubida = $this->guardarImagenProducto($request);
         $stockAnterior = (int) $producto->stock_actual;
 
+        $imagenAnterior = $producto->imagen;
+
         $producto->update([
             ...$datos,
             'sku' => ($datos['sku'] ?? null) ?: $this->generarSku((int) ($datos['categoria_id'] ?? 0)),
@@ -288,6 +301,10 @@ class ProductoController extends Controller
             'es_nuevo' => $request->boolean('es_nuevo'),
             'es_popular' => $request->boolean('es_popular'),
         ]);
+
+        if ($imagenSubida !== null) {
+            Imagen::eliminarPorRuta($imagenAnterior);
+        }
 
         // Si el stock cambió desde la edición, queda trazado en el historial de movimientos.
         $diferencia = (int) $producto->stock_actual - $stockAnterior;
@@ -321,21 +338,30 @@ class ProductoController extends Controller
         return redirect('/admin/productos')->with('mensaje', $mensaje);
     }
 
+    /**
+     * TEMPORAL (diagnóstico): en vez de un error 500 genérico, muestra en pantalla
+     * el mensaje real del fallo y lo deja en el log. Quitar cuando se resuelva.
+     */
+    private function conDiagnostico(\Closure $accion, string $titulo): RedirectResponse
+    {
+        try {
+            return $accion();
+        } catch (ValidationException $e) {
+            throw $e;
+        } catch (\Throwable $e) {
+            report($e);
+
+            return back()->withInput()->with('error', $titulo.': '.class_basename($e).' — '.mb_substr($e->getMessage(), 0, 400));
+        }
+    }
+
     private function guardarImagenProducto(Request $request): ?string
     {
         if (! $request->hasFile('imagen_archivo')) {
             return null;
         }
 
-        $archivo = $request->file('imagen_archivo');
-        $nombreBase = Str::slug(pathinfo($archivo->getClientOriginalName(), PATHINFO_FILENAME));
-        $nombreArchivo = $nombreBase.'-'.Str::random(8).'.'.$archivo->getClientOriginalExtension();
-        $directorio = public_path('images/productos');
-
-        File::ensureDirectoryExists($directorio);
-        $archivo->move($directorio, $nombreArchivo);
-
-        return 'images/productos/'.$nombreArchivo;
+        return Imagen::desdeArchivo($request->file('imagen_archivo'))->url;
     }
 
     private function generarSku(int $categoriaId): string
