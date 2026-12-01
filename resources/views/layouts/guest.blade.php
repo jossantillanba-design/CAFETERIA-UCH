@@ -48,7 +48,7 @@
         }
         .guest-side-logo-icon {
             width: 38px; height: 38px;
-            background: var(--hasp-brand, #C8511B);
+            background: var(--hasp-brand, #1B3668);
             border-radius: 10px;
             display: flex; align-items: center; justify-content: center;
             font-size: 1.1rem;
@@ -71,7 +71,7 @@
             line-height: 1.1;
             margin-bottom: 1rem;
         }
-        .guest-side-heading em { font-style: italic; color: #F97316; }
+        .guest-side-heading em { font-style: italic; color: #00AEEF; }
         .guest-side-desc {
             font-size: 0.9rem;
             color: rgba(255,255,255,0.6);
@@ -132,8 +132,8 @@
             font-size: 0.875rem !important;
         }
         .guest-card input:focus {
-            border-color: var(--hasp-brand, #C8511B) !important;
-            box-shadow: 0 0 0 2px rgba(200,81,27,0.12) !important;
+            border-color: var(--hasp-brand, #1B3668) !important;
+            box-shadow: 0 0 0 2px rgba(27,54,104,0.12) !important;
             outline: none !important;
         }
         .guest-card label {
@@ -144,7 +144,7 @@
         }
         .guest-card .guest-submit {
             width: 100%;
-            background: var(--hasp-brand, #C8511B);
+            background: var(--hasp-brand, #1B3668);
             color: #fff;
             border: none;
             border-radius: 8px;
@@ -191,7 +191,7 @@
             color: var(--hasp-muted, #6E6E6E);
         }
         .guest-footer-link a {
-            color: var(--hasp-brand, #C8511B);
+            color: var(--hasp-brand, #1B3668);
             font-weight: 600;
             text-decoration: none;
         }
@@ -200,14 +200,14 @@
             color: var(--hasp-muted, #6E6E6E);
             text-decoration: none;
         }
-        .guest-forgot:hover { color: var(--hasp-brand, #C8511B); }
+        .guest-forgot:hover { color: var(--hasp-brand, #1B3668); }
         .guest-remember {
             display: flex; align-items: center; gap: 0.5rem;
             font-size: 0.8rem;
             color: var(--hasp-muted, #6E6E6E);
         }
         .guest-remember input[type="checkbox"] {
-            accent-color: var(--hasp-brand, #C8511B);
+            accent-color: var(--hasp-brand, #1B3668);
             width: 15px; height: 15px;
         }
     </style>

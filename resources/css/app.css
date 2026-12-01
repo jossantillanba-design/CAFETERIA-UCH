@@ -267,9 +267,9 @@
 
 /* ═══ Cliente: diseño Grupo HASP Service ═══ */
 :root {
-      --hasp-brand:      #C8511B;
-      --hasp-brand-lt:   #FDF0E8;
-      --hasp-brand-mid:  #E8650A;
+      --hasp-brand:      #1B3668;
+      --hasp-brand-lt:   #E8EEF8;
+      --hasp-brand-mid:  #0066B3;
       --hasp-green:      #2E7D32;
       --hasp-green-lt:   #E8F5E9;
       --hasp-blue:       #1565C0;
@@ -446,7 +446,7 @@
     }
     .hasp-hero h1 em {
       font-style: italic;
-      color: #F97316;
+      color: #00AEEF;
     }
     .hasp-hero p {
       font-size: 0.95rem;
@@ -1099,7 +1099,7 @@
 .hasp-co-alert { display: flex; align-items: flex-start; gap: 0.6rem; padding: 0.8rem 1rem; border-radius: var(--hasp-r); font-size: 0.82rem; line-height: 1.5; margin-bottom: 1.2rem; }
 .hasp-co-form .hasp-co-alert { margin-bottom: 0; }
 .hasp-co-alert-error { background: #FDECEA; border: 1px solid #F5C6C2; color: #B3261E; font-weight: 600; }
-.hasp-co-alert-info { background: var(--hasp-brand-lt); border: 1px solid rgba(200,81,27,.2); color: #8A3510; }
+.hasp-co-alert-info { background: var(--hasp-brand-lt); border: 1px solid rgba(27,54,104,.2); color: #13274D; }
 .hasp-co-back { text-align: center; font-size: 0.8rem; font-weight: 600; color: var(--hasp-muted); text-decoration: none; }
 .hasp-co-back:hover { color: var(--hasp-brand); }
 @media (max-width: 640px) {

@@ -46,7 +46,7 @@
 
         <!-- HERO -->
         <section class="hasp-hero">
-            <div class="hasp-hero-bg-img" style="opacity: 1; background-image: linear-gradient(rgba(28,28,28,.68), rgba(28,28,28,.68)), url('/images/hero-comedor.jpg')"></div>
+            <div class="hasp-hero-bg-img" style="opacity: 1; background-image: linear-gradient(rgba(19,39,77,.78), rgba(19,39,77,.78)), url('/images/hero-comedor.jpg')"></div>
             <div class="hasp-hero-inner">
                 <div class="hasp-hero-pill">
                     <span class="hasp-dot"></span>
