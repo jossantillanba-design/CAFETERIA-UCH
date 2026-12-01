@@ -24,6 +24,9 @@
             ];
 
             $pendientes = $pedidosPendientes ?? 0;
+
+            $partesNombreEmpleado = preg_split('/\s+/', trim(auth()->user()->name));
+            $inicialesEmpleado = mb_strtoupper(mb_substr($partesNombreEmpleado[0] ?? '', 0, 1).mb_substr($partesNombreEmpleado[1] ?? '', 0, 1));
         @endphp
 
         <aside class="no-print fixed inset-y-0 left-0 z-50 flex sidebar-panel flex-col overflow-hidden border-r border-white/5 bg-uch-navy shadow-uch-card">

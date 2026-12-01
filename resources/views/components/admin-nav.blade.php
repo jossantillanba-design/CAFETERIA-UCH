@@ -43,7 +43,7 @@
             </div>
 
             <!-- Navegación -->
-            <nav class="no-scrollbar flex-1 overflow-y-auto px-2 py-4 lg:px-3">
+            <nav class="no-scrollbar flex-1 overflow-y-auto px-2 py-4 lg:px-3" aria-label="Navegación del administrador">
                 @foreach ($secciones as $seccion)
                     @php
                         $tieneEnlaces = collect($seccion['enlaces'])

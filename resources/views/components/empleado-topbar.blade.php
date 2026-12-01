@@ -7,7 +7,7 @@
                     <input type="search" name="buscar" autocomplete="off" value="{{ request('buscar') }}"
                            placeholder="Buscar ticket, nombre o código de operación..."
                            aria-label="Buscar pedidos del turno"
-                           class="w-full rounded-full border-0 bg-uch-bg py-2 pl-10 pr-4 text-body-sm text-uch-text placeholder:text-uch-muted focus:ring-2 focus:ring-uch-blue">
+                           class="w-full rounded-full border-0 bg-uch-bg py-2 pl-10 pr-4 text-body-sm text-uch-text placeholder:text-uch-muted focus:ring-2" style="background: var(--hasp-bg, #F9F9F7); --tw-ring-color: var(--hasp-brand, #C8511B);">
                 </div>
             </form>
 
@@ -15,8 +15,8 @@
                 <span class="hidden text-label-md text-uch-muted sm:inline">
                     {{ ucfirst(today()->locale('es')->isoFormat('dddd D [de] MMMM')) }}
                 </span>
-                <div class="flex h-8 w-8 items-center justify-center rounded-full bg-uch-navy">
-                    <span class="material-symbols-outlined text-[18px] text-white">person</span>
+                <div class="flex h-8 w-8 items-center justify-center rounded-full" style="background: var(--hasp-brand-lt, #FDF0E8);">
+                    <span class="material-symbols-outlined text-[18px]" style="color: var(--hasp-brand, #C8511B);">person</span>
                 </div>
             </div>
         </header>

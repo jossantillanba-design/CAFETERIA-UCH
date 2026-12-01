@@ -8,13 +8,14 @@
                 'titulo' => $menu->titulo,
                 'etiqueta' => $menu->etiqueta ?: ucfirst($menu->tipo_menu),
                 'precioBase' => (float) $menu->precio_base,
+                'precioVisible' => (float) $menu->precioVisible(),
                 'precioVariable' => (bool) $menu->es_precio_variable,
                 'agotado' => (bool) $menu->agotado,
                 'opciones' => $menu->opciones
                     ->filter(fn ($opcion): bool => $opcion->habilitado && $opcion->componente !== null)
                     ->groupBy(fn ($opcion): string => $opcion->componente->tiempo)
                     ->map(fn ($grupo): array => $grupo->map(fn ($opcion): array => [
-                        'id' => $opcion->componente_id,
+                        'id' => (int) $opcion->componente_id,
                         'nombre' => $opcion->componente->nombre,
                         'precio' => (float) $opcion->precio_opcion,
                         'stock' => $opcion->stock_raciones,
@@ -41,10 +42,126 @@
         $ahora = now('America/Lima');
     @endphp
 
-    <div class="mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-6 lg:px-8">
+    <style>
+        [x-cloak] { display: none !important; }
+
+        .to-wrap { width: 100%; max-width: 1500px; margin: 0 auto; padding: 1.5rem 1.25rem 3rem; }
+        .to-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 1.25rem; }
+        .to-title { font-family: 'Rubik', sans-serif; font-size: 1.6rem; font-weight: 700; letter-spacing: -0.01em; color: var(--hasp-text, #1C1C1C); }
+        .to-sub { font-size: 0.875rem; color: var(--hasp-muted, #6E6E6E); margin-top: 0.15rem; }
+        .to-grid { display: grid; grid-template-columns: minmax(0, 1fr) 410px; gap: 1.5rem; align-items: start; }
+        @media (max-width: 1150px) { .to-grid { grid-template-columns: minmax(0, 1fr); } }
+
+        .to-card { background: #fff; border: 1px solid var(--hasp-border, #EBEBEB); border-radius: var(--hasp-r, 12px); }
+        .to-btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; border-radius: 8px; padding: 0.55rem 1rem; font-size: 0.875rem; font-weight: 600; font-family: inherit; cursor: pointer; border: 1px solid transparent; text-decoration: none; transition: background .15s, border-color .15s, color .15s; }
+        .to-btn-outline { background: #fff; border-color: var(--hasp-border, #EBEBEB); color: var(--hasp-text, #1C1C1C); }
+        .to-btn-outline:hover { border-color: var(--hasp-brand, #C8511B); color: var(--hasp-brand, #C8511B); }
+        .to-btn-brand { background: var(--hasp-brand, #C8511B); color: #fff; width: 100%; padding: 0.8rem 1rem; font-size: 0.95rem; }
+        .to-btn-brand:hover { background: var(--hasp-brand-mid, #E8650A); }
+        .to-btn-brand:disabled { background: var(--hasp-border, #EBEBEB); color: var(--hasp-subtle, #ABABAB); cursor: not-allowed; }
+        .to-icon { font-size: 20px; line-height: 1; }
+
+        /* Pestañas */
+        .to-tabbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.9rem 1.1rem 0; border-bottom: 1px solid var(--hasp-border, #EBEBEB); }
+        .to-tabs { display: flex; gap: 0.25rem; }
+        .to-tab { display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.6rem 0.9rem; border: 0; background: none; font-family: inherit; font-size: 0.9rem; font-weight: 600; color: var(--hasp-muted, #6E6E6E); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+        .to-tab:hover { color: var(--hasp-text, #1C1C1C); }
+        .to-tab.is-on { color: var(--hasp-brand, #C8511B); border-bottom-color: var(--hasp-brand, #C8511B); }
+        .to-count { background: var(--hasp-bg, #F9F9F7); color: var(--hasp-muted, #6E6E6E); border-radius: 9999px; padding: 0 0.5rem; font-size: 0.72rem; line-height: 1.25rem; }
+        .to-tab.is-on .to-count { background: var(--hasp-brand-lt, #FDF0E8); color: var(--hasp-brand, #C8511B); }
+        .to-date { font-size: 0.78rem; color: var(--hasp-muted, #6E6E6E); padding-bottom: 0.6rem; }
+        .to-body { padding: 1.1rem; }
+
+        /* Selector de menú */
+        .to-label { font-size: 0.78rem; font-weight: 600; color: var(--hasp-muted, #6E6E6E); margin-bottom: 0.5rem; }
+        .to-menus { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 0.6rem; }
+        .to-menu { text-align: left; background: #fff; border: 1px solid var(--hasp-border, #EBEBEB); border-radius: 10px; padding: 0.7rem 0.85rem; cursor: pointer; font-family: inherit; display: flex; flex-direction: column; gap: 0.15rem; }
+        .to-menu:hover { border-color: var(--hasp-brand, #C8511B); }
+        .to-menu.is-on { border-color: var(--hasp-brand, #C8511B); background: var(--hasp-brand-lt, #FDF0E8); box-shadow: 0 0 0 1px var(--hasp-brand, #C8511B); }
+        .to-menu:disabled { opacity: .5; cursor: not-allowed; }
+        .to-menu-name { font-size: 0.9rem; font-weight: 700; color: var(--hasp-text, #1C1C1C); }
+        .to-menu-meta { font-size: 0.75rem; color: var(--hasp-muted, #6E6E6E); text-transform: capitalize; }
+        .to-menu-price { font-size: 0.85rem; font-weight: 700; color: var(--hasp-brand, #C8511B); }
+
+        /* Armado del menú */
+        .to-build { margin-top: 1.1rem; border-top: 1px solid var(--hasp-border, #EBEBEB); padding-top: 1.1rem; }
+        .to-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+        @media (max-width: 780px) { .to-steps { grid-template-columns: minmax(0, 1fr); } }
+        .to-step-title { display: flex; align-items: center; justify-content: space-between; font-size: 0.85rem; font-weight: 700; color: var(--hasp-text, #1C1C1C); margin-bottom: 0.5rem; }
+        .to-step-ok { color: var(--hasp-green, #2E7D32); font-size: 18px; }
+        .to-opt { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; text-align: left; background: #fff; border: 1px solid var(--hasp-border, #EBEBEB); border-radius: 8px; padding: 0.5rem 0.7rem; margin-bottom: 0.4rem; font-family: inherit; font-size: 0.85rem; color: var(--hasp-text, #1C1C1C); cursor: pointer; }
+        .to-opt:hover { border-color: var(--hasp-brand, #C8511B); }
+        .to-opt.is-on { border-color: var(--hasp-brand, #C8511B); background: var(--hasp-brand-lt, #FDF0E8); font-weight: 600; }
+        .to-opt:disabled { opacity: .45; cursor: not-allowed; text-decoration: line-through; }
+        .to-opt small { color: var(--hasp-muted, #6E6E6E); font-size: 0.72rem; white-space: nowrap; }
+        .to-addbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; margin-top: 0.6rem; background: var(--hasp-bg, #F9F9F7); border-radius: 10px; padding: 0.75rem 0.9rem; }
+        .to-addbar .to-btn-brand { width: auto; }
+
+        /* Productos */
+        .to-search { position: relative; margin-bottom: 0.9rem; max-width: 360px; }
+        .to-search .material-symbols-outlined { position: absolute; left: 0.7rem; top: 50%; transform: translateY(-50%); font-size: 19px; color: var(--hasp-muted, #6E6E6E); pointer-events: none; }
+        .to-search input { width: 100%; border: 1px solid var(--hasp-border, #EBEBEB); border-radius: 9999px; padding: 0.5rem 1rem 0.5rem 2.4rem; font-size: 0.875rem; background: var(--hasp-bg, #F9F9F7); --tw-ring-color: var(--hasp-brand, #C8511B); }
+        .to-search input:focus { border-color: var(--hasp-brand, #C8511B); background: #fff; }
+        .to-prods { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 0.65rem; }
+        .to-prod { position: relative; text-align: left; background: #fff; border: 1px solid var(--hasp-border, #EBEBEB); border-radius: 10px; padding: 0.75rem 0.85rem; cursor: pointer; font-family: inherit; display: flex; flex-direction: column; gap: 0.2rem; }
+        .to-prod:hover { border-color: var(--hasp-brand, #C8511B); background: var(--hasp-brand-lt, #FDF0E8); }
+        .to-prod-name { font-size: 0.875rem; font-weight: 600; color: var(--hasp-text, #1C1C1C); padding-right: 1.4rem; }
+        .to-prod-price { font-size: 0.9rem; font-weight: 700; color: var(--hasp-brand, #C8511B); }
+        .to-prod-stock { font-size: 0.72rem; color: var(--hasp-muted, #6E6E6E); }
+        .to-prod-qty { position: absolute; top: 0.55rem; right: 0.55rem; min-width: 1.35rem; height: 1.35rem; padding: 0 0.3rem; border-radius: 9999px; background: var(--hasp-brand, #C8511B); color: #fff; font-size: 0.72rem; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+        .to-empty { padding: 2rem 1rem; text-align: center; font-size: 0.875rem; color: var(--hasp-muted, #6E6E6E); }
+        .to-toast { font-size: 0.8rem; font-weight: 600; color: var(--hasp-green, #2E7D32); background: var(--hasp-green-lt, #E8F5E9); border-radius: 9999px; padding: 0.15rem 0.7rem; }
+
+        /* Ticket tipo recibo */
+        .to-aside { position: sticky; top: 5rem; }
+        @media (max-width: 1150px) { .to-aside { position: static; } }
+        .to-ticket { position: relative; background: #fff; border: 1px solid var(--hasp-border, #EBEBEB); border-radius: 6px 6px 0 0; padding: 1.4rem 1.25rem 1.6rem; box-shadow: 0 8px 24px rgba(0,0,0,.08); font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, 'Courier New', monospace; color: var(--hasp-text, #1C1C1C); }
+        .to-ticket::after { content: ''; position: absolute; left: 0; right: 0; bottom: -8px; height: 8px; background: linear-gradient(-45deg, transparent 6px, #fff 0), linear-gradient(45deg, transparent 6px, #fff 0); background-size: 12px 12px; background-position: left bottom; filter: drop-shadow(0 2px 1px rgba(0,0,0,.06)); }
+        .to-t-center { text-align: center; }
+        .to-t-logo { width: 38px; height: 38px; margin: 0 auto 0.4rem; border-radius: 8px; background: var(--hasp-brand, #C8511B); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; }
+        .to-t-company { font-family: 'Rubik', sans-serif; font-size: 1rem; font-weight: 700; letter-spacing: 0.02em; }
+        .to-t-line { font-size: 0.72rem; color: var(--hasp-muted, #6E6E6E); line-height: 1.45; }
+        .to-dash { border: 0; border-top: 1px dashed #BDBDBD; margin: 0.9rem 0; }
+        .to-t-doc { text-align: center; font-size: 0.82rem; font-weight: 700; letter-spacing: 0.12em; }
+        .to-kv { display: flex; justify-content: space-between; gap: 0.75rem; font-size: 0.78rem; line-height: 1.6; }
+        .to-kv span:first-child { color: var(--hasp-muted, #6E6E6E); }
+        .to-kv span:last-child { text-align: right; font-weight: 600; }
+        .to-field { margin-top: 0.7rem; }
+        .to-field label, .to-field legend { display: block; font-family: 'Open Sans', sans-serif; font-size: 0.75rem; font-weight: 600; color: var(--hasp-muted, #6E6E6E); margin-bottom: 0.3rem; }
+        .to-input { width: 100%; border: 1px solid var(--hasp-border, #EBEBEB); border-radius: 8px; padding: 0.5rem 0.7rem; font-family: 'Open Sans', sans-serif; font-size: 0.875rem; background: #fff; --tw-ring-color: var(--hasp-brand, #C8511B); }
+        .to-input:focus { border-color: var(--hasp-brand, #C8511B); }
+        .to-seg { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.4rem; }
+        .to-seg label, .to-pay label { margin: 0; display: flex; align-items: center; justify-content: center; gap: 0.35rem; border: 1px solid var(--hasp-border, #EBEBEB); border-radius: 8px; padding: 0.5rem 0.4rem; font-family: 'Open Sans', sans-serif; font-size: 0.8rem; font-weight: 600; color: var(--hasp-muted, #6E6E6E); cursor: pointer; text-align: center; }
+        .to-seg label.is-on, .to-pay label.is-on { border-color: var(--hasp-brand, #C8511B); background: var(--hasp-brand-lt, #FDF0E8); color: var(--hasp-brand, #C8511B); }
+        .to-pay { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.4rem; }
+        .to-pay label { flex-direction: column; gap: 0.15rem; }
+        .to-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; }
+
+        .to-cols { display: grid; grid-template-columns: 5.2rem 1fr auto; gap: 0.5rem; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.06em; color: var(--hasp-muted, #6E6E6E); padding-bottom: 0.35rem; border-bottom: 1px solid var(--hasp-border, #EBEBEB); }
+        .to-items { max-height: 280px; overflow-y: auto; }
+        .to-row { display: grid; grid-template-columns: 5.2rem 1fr auto; gap: 0.5rem; align-items: start; padding: 0.65rem 0; border-bottom: 1px dotted #D6D6D6; }
+        .to-qty { display: inline-flex; align-items: center; border: 1px solid var(--hasp-border, #EBEBEB); border-radius: 6px; overflow: hidden; }
+        .to-qty button { width: 1.45rem; height: 1.6rem; border: 0; background: var(--hasp-bg, #F9F9F7); color: var(--hasp-text, #1C1C1C); cursor: pointer; font-size: 0.95rem; line-height: 1; }
+        .to-qty button:hover { background: var(--hasp-brand-lt, #FDF0E8); color: var(--hasp-brand, #C8511B); }
+        .to-qty span { width: 1.6rem; text-align: center; font-size: 0.82rem; font-weight: 700; }
+        .to-row-name { font-size: 0.8rem; font-weight: 700; line-height: 1.3; }
+        .to-row-det { font-size: 0.7rem; color: var(--hasp-muted, #6E6E6E); line-height: 1.4; }
+        .to-row-amt { text-align: right; font-size: 0.8rem; font-weight: 700; white-space: nowrap; }
+        .to-row-del { display: block; margin: 0.25rem 0 0 auto; border: 0; background: none; color: var(--hasp-subtle, #ABABAB); cursor: pointer; font-size: 0.7rem; font-family: 'Open Sans', sans-serif; }
+        .to-row-del:hover { color: var(--hasp-brand, #C8511B); }
+        .to-total { display: flex; align-items: baseline; justify-content: space-between; margin-top: 0.4rem; padding-top: 0.6rem; border-top: 2px solid var(--hasp-text, #1C1C1C); }
+        .to-total span:first-child { font-size: 0.9rem; font-weight: 700; letter-spacing: 0.08em; }
+        .to-total span:last-child { font-family: 'Rubik', sans-serif; font-size: 1.6rem; font-weight: 700; }
+        .to-change { margin-top: 0.6rem; display: flex; justify-content: space-between; align-items: center; border-radius: 8px; padding: 0.5rem 0.75rem; font-family: 'Open Sans', sans-serif; font-size: 0.82rem; font-weight: 600; background: var(--hasp-green-lt, #E8F5E9); color: var(--hasp-green, #2E7D32); }
+        .to-change.is-warn { background: var(--hasp-brand-lt, #FDF0E8); color: var(--hasp-brand, #C8511B); }
+        .to-thanks { margin-top: 0.9rem; text-align: center; font-size: 0.72rem; color: var(--hasp-muted, #6E6E6E); line-height: 1.5; }
+        .to-submit { margin-top: 0.9rem; font-family: 'Open Sans', sans-serif; }
+    </style>
+
+    <div class="to-wrap" x-data="ordenCaja()">
         <x-flash-message />
 
-        <header class="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <header class="to-head">
             <div>
                 <p class="flex items-center gap-2 text-label-md font-bold uppercase tracking-widest text-uch-teal">
                     <span class="material-symbols-outlined text-[18px]">point_of_sale</span>
@@ -113,6 +230,14 @@
                             {{ $menus->count() }} modalidades
                         </span>
                     </div>
+                    <span class="to-date">{{ ucfirst(today()->locale('es')->isoFormat('dddd D [de] MMMM')) }}</span>
+                </div>
+
+                <!-- MENÚS -->
+                <div class="to-body" x-show="vista === 'menus'">
+                    <template x-if="menus.length === 0">
+                        <p class="to-empty">No hay menús habilitados para hoy.</p>
+                    </template>
 
                     @if ($menus->isNotEmpty())
                         <div class="grid grid-cols-1 gap-2 sm:grid-cols-2 2xl:grid-cols-3">
@@ -228,6 +353,7 @@
                                 </div>
                             @endforeach
                         </div>
+                        <span class="to-toast" x-show="aviso" x-text="aviso" x-cloak style="margin-bottom: 0.9rem;"></span>
                     </div>
                 @empty
                     <p class="rounded-card bg-uch-surface p-4 text-body-sm text-uch-muted shadow-uch-card">No hay productos con stock disponible.</p>
@@ -455,7 +581,20 @@
                 return {
                     menus: menusCaja,
                     productos: productosCaja,
+                    tiempos: [
+                        { clave: 'entrada', etiqueta: 'Entrada' },
+                        { clave: 'fondo', etiqueta: 'Fondo' },
+                        { clave: 'refresco', etiqueta: 'Refresco' },
+                    ],
+                    metodos: [
+                        { valor: 'efectivo', etiqueta: 'Efectivo', icono: 'payments' },
+                        { valor: 'yape_plin', etiqueta: 'Yape/Plin', icono: 'account_balance_wallet' },
+                        { valor: 'tarjeta', etiqueta: 'Tarjeta POS', icono: 'credit_card' },
+                    ],
+                    vista: 'menus',
+                    menuActivoId: null,
                     selecciones: {},
+                    busqueda: '',
                     items: [],
                     menuSeleccionadoId: null,
                     buscarProducto: '',
@@ -470,10 +609,15 @@
                     tipoConsumo: 'salon',
                     metodoPago: 'efectivo',
                     montoRecibido: '',
+                    hora: '',
+                    aviso: '',
+                    temporizadorAviso: null,
 
                     init() {
+                        const vacias = {};
+
                         this.menus.forEach((menu) => {
-                            this.selecciones[menu.id] = { entrada: '', fondo: '', refresco: '' };
+                            vacias[menu.id] = { entrada: null, fondo: null, refresco: null };
                         });
 
                         const primeraDisponible = this.menus.find((menu) => !menu.agotado) ?? this.menus[0] ?? null;
@@ -484,8 +628,8 @@
                         return this.items.reduce((suma, item) => suma + Number(item.cantidad || 0), 0);
                     },
 
-                    get total() {
-                        return this.items.reduce((suma, item) => suma + Number(item.precio) * Number(item.cantidad), 0);
+                    actualizarHora() {
+                        this.hora = new Date().toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit', hour12: true });
                     },
 
                     get subtotal() {
@@ -501,7 +645,9 @@
                             return 0;
                         }
 
-                        return Math.max(0, Number(this.montoRecibido) - this.total);
+                        const fondo = this.opcionDe(menu, 'fondo', sel.fondo);
+
+                        return fondo ? Number(fondo.precio) : null;
                     },
 
                     get menuSeleccionado() {
@@ -595,19 +741,18 @@
                         if (!entrada || !fondo || !refresco) {
                             window.alert('Selecciona entrada, fondo y refresco antes de agregar el menú.');
 
+                    agregarMenu() {
+                        if (! this.puedeAgregarMenu) {
                             return;
                         }
 
+                        const menu = this.menuActivo;
+                        const sel = this.seleccionActiva;
                         const nombres = {};
-                        let precio = Number(menu.precioBase);
 
-                        ['entrada', 'fondo', 'refresco'].forEach((tiempo) => {
-                            const opcion = ((menu.opciones || {})[tiempo] || []).find((item) => item.id === seleccion[tiempo]);
-                            nombres[tiempo] = opcion ? opcion.nombre : 'Opción';
-
-                            if (tiempo === 'fondo' && menu.precioVariable && opcion) {
-                                precio = Number(opcion.precio);
-                            }
+                        this.tiempos.forEach((tiempo) => {
+                            const opcion = this.opcionDe(menu, tiempo.clave, sel[tiempo.clave]);
+                            nombres[tiempo.clave] = opcion ? opcion.nombre : 'Opción';
                         });
 
                         this.items.push({
@@ -621,7 +766,10 @@
                             precio,
                         });
 
-                        this.selecciones[menuId] = { entrada: '', fondo: '', refresco: '' };
+                    cantidadEnTicket(productoId) {
+                        const item = this.items.find((registro) => registro.clave === 'producto-' + productoId);
+
+                        return item ? item.cantidad : 0;
                     },
 
                     agregarProducto(productoId) {

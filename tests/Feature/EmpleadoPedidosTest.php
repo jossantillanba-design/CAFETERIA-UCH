@@ -168,7 +168,18 @@ class EmpleadoPedidosTest extends TestCase
             ->assertSee('S/ 5.00')
             ->assertSee('OP: CAJA-20261123-0001')
             ->assertSee('Imprimir ticket')
-            ->assertSee('window.print()', false);
+            ->assertSee('window.print()', false)
+            ->assertDontSee('afterprint', false);
+    }
+
+    public function test_ticket_prints_automatically_right_after_a_sale(): void
+    {
+        $pedido = $this->crearPedido(['origen' => Pedido::ORIGEN_CAJA, 'estado' => 'pendiente']);
+
+        $this->actingAs(User::factory()->empleado()->create())->get('/empleado/pedidos/'.$pedido->id.'/ticket?imprimir=1')
+            ->assertOk()
+            ->assertSee('afterprint', false)
+            ->assertSee('Nueva orden');
     }
 
     public function test_ticket_page_can_auto_print_after_confirming_an_order(): void
