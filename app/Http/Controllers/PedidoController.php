@@ -6,6 +6,7 @@ use App\Models\DetallePedido;
 use App\Models\InventarioMovimiento;
 use App\Models\Pedido;
 use App\Models\Producto;
+use App\Services\OrdenCajaService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -143,13 +144,35 @@ class PedidoController extends Controller
     }
 
     // Cambia el estado de un pedido (ej. de "pendiente" a "listo")
-    public function actualizarEstado(Request $request, Pedido $pedido): RedirectResponse
+    public function actualizarEstado(Request $request, Pedido $pedido, OrdenCajaService $servicio): RedirectResponse
     {
-        $request->validate([
-            'estado' => 'required|in:pendiente,en_preparacion,listo,entregado,cancelado',
+        $datos = $request->validate([
+            'estado' => 'required|in:en_preparacion,listo,entregado,cancelado',
         ]);
 
-        $pedido->update(['estado' => $request->estado]);
+        $transiciones = [
+            'pendiente' => ['en_preparacion', 'cancelado'],
+            'en_preparacion' => ['listo'],
+            'listo' => ['entregado'],
+        ];
+
+        if (! in_array($datos['estado'], $transiciones[$pedido->estado] ?? [], true)) {
+            throw ValidationException::withMessages([
+                'estado' => 'No se puede aplicar esa transición desde el estado actual del pedido.',
+            ]);
+        }
+
+        if ($datos['estado'] === 'entregado' && ! $pedido->pagado) {
+            throw ValidationException::withMessages([
+                'estado' => 'Cobra el pedido #'.$pedido->id.' antes de entregarlo.',
+            ]);
+        }
+
+        if ($datos['estado'] === 'cancelado') {
+            $servicio->anular($pedido);
+        } else {
+            $pedido->update(['estado' => $datos['estado']]);
+        }
 
         return redirect('/admin/pedidos')->with('mensaje', 'Estado actualizado.');
     }

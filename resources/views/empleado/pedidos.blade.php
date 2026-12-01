@@ -217,7 +217,7 @@
                         <div class="pv-pay">
                             <span title="{{ $pedido->metodo_pago }}">
                                 <span class="material-symbols-outlined">payments</span>
-                                {{ $metodosPago[$pedido->metodo_pago] ?? ($pedido->metodo_pago ?: 'Pagado') }}
+                                {{ $pedido->pagado ? ($metodosPago[$pedido->metodo_pago] ?? ($pedido->metodo_pago ?: 'Pagado')) : 'Por cobrar en caja' }}
                             </span>
                             @if ($esCaja && $pedido->vuelto !== null)
                                 <span>
@@ -228,7 +228,18 @@
                         </div>
 
                         <div class="pv-buttons">
-                            @if ($accion)
+                            @if (! $pedido->pagado)
+                                <form method="POST" action="{{ route('empleado.pedidos.pagar', $pedido) }}" class="pv-main">
+                                    @csrf
+                                    @method('PUT')
+                                    <button type="submit" class="pv-btn" style="background: var(--hasp-green, #2E7D32);">
+                                        <span class="material-symbols-outlined pv-icon">payments</span>
+                                        Cobrar S/ {{ number_format((float) $pedido->total, 2) }}
+                                    </button>
+                                </form>
+                            @endif
+
+                            @if ($accion && ($pedido->pagado || $accion['estado'] !== 'entregado'))
                                 <form method="POST" action="{{ route('empleado.pedidos.estado', $pedido) }}" class="pv-main">
                                     @csrf
                                     @method('PUT')

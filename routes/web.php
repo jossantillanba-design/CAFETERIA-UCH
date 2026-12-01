@@ -94,6 +94,7 @@ Route::middleware(['auth', 'rol:empleado'])->prefix('empleado')->name('empleado.
     Route::get('/clientes/buscar', [EmpleadoClienteController::class, 'buscar'])->name('clientes.buscar');
     Route::get('/pedidos', [EmpleadoPedidoController::class, 'index'])->name('pedidos.index');
     Route::put('/pedidos/{pedido}/estado', [EmpleadoPedidoController::class, 'actualizarEstado'])->name('pedidos.estado');
+    Route::put('/pedidos/{pedido}/pagar', [EmpleadoPedidoController::class, 'marcarPagado'])->name('pedidos.pagar');
     Route::get('/pedidos/{pedido}/ticket', [EmpleadoTicketController::class, 'show'])->name('pedidos.ticket');
     Route::get('/historial', [EmpleadoHistorialController::class, 'index'])->name('historial.index');
 });

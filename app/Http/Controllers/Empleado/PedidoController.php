@@ -74,6 +74,12 @@ class PedidoController extends Controller
 
         $permitidos = self::TRANSICIONES[$pedido->estado] ?? [];
 
+        if ($datos['estado'] === 'entregado' && ! $pedido->pagado) {
+            throw ValidationException::withMessages([
+                'estado' => 'Cobra el pedido #'.$pedido->id.' antes de entregarlo.',
+            ]);
+        }
+
         if (! in_array($datos['estado'], $permitidos, true)) {
             throw ValidationException::withMessages([
                 'estado' => 'No se puede aplicar esa transición desde el estado actual del pedido.',
@@ -87,6 +93,24 @@ class PedidoController extends Controller
         }
 
         return redirect()->route('empleado.pedidos.index')->with('mensaje', 'Pedido #'.$pedido->id.' actualizado.');
+    }
+
+    public function marcarPagado(Pedido $pedido): RedirectResponse
+    {
+        if (in_array($pedido->estado, ['cancelado', 'entregado'], true)) {
+            throw ValidationException::withMessages([
+                'estado' => 'Este pedido ya está cerrado.',
+            ]);
+        }
+
+        if (! $pedido->pagado) {
+            $pedido->update([
+                'pagado' => true,
+                'metodo_pago' => 'Efectivo (cobrado en caja)',
+            ]);
+        }
+
+        return redirect()->route('empleado.pedidos.index')->with('mensaje', 'Pago del pedido #'.$pedido->id.' registrado.');
     }
 
     /**
