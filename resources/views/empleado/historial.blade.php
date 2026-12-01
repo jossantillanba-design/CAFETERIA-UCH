@@ -105,11 +105,6 @@
         <x-flash-message />
 
         @php
-            $estilosEstado = [
-                'entregado' => ['etiqueta' => 'bg-uch-teal/15 text-[#008779]', 'punto' => 'bg-uch-teal', 'texto' => 'Entregado'],
-                'cancelado' => ['etiqueta' => 'bg-uch-coral/10 text-uch-coral-dark', 'punto' => 'bg-uch-coral', 'texto' => 'Anulado'],
-            ];
-
             $metodosPago = [
                 'efectivo' => 'Efectivo',
                 'yape_plin' => 'Yape/Plin',
@@ -297,30 +292,6 @@
                                     <span class="text-body-sm text-uch-muted">
                                         {{ $esCaja ? 'Empleado' : 'Cliente' }}{{ $codigoCliente ? ' · Código '.$codigoCliente : '' }}
                                     </span>
-                                </td>
-                                <td class="max-w-[280px] px-4 py-3.5 text-body-sm text-uch-text">
-                                    <span class="block truncate" title="{{ $pedido->resumen }}">{{ $pedido->resumen }}</span>
-                                </td>
-                                <td class="px-4 py-3.5">
-                                    <span class="inline-flex items-center gap-1 rounded-full bg-uch-bg px-2.5 py-1 text-label-md text-uch-muted">
-                                        <span class="material-symbols-outlined text-[14px] text-uch-blue">payments</span>
-                                        {{ $metodosPago[$pedido->metodo_pago] ?? ($pedido->metodo_pago ?: 'Sin registro') }}
-                                    </span>
-                                </td>
-                                <td class="whitespace-nowrap px-4 py-3.5 font-rubik text-body-md font-bold text-uch-navy">S/ {{ number_format((float) $pedido->total, 2) }}</td>
-                                <td class="px-4 py-3.5">
-                                    <span class="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-label-md font-bold {{ $estilo['etiqueta'] }}">
-                                        <span class="h-2 w-2 rounded-full {{ $estilo['punto'] }}"></span>
-                                        {{ $estilo['texto'] }}
-                                    </span>
-                                </td>
-                                <td class="whitespace-nowrap px-4 py-3.5 text-body-sm text-uch-muted">{{ $pedido->updated_at->format('h:i a') }}</td>
-                                <td class="px-4 py-3.5 text-right">
-                                    <a href="{{ route('empleado.pedidos.ticket', $pedido) }}"
-                                       class="inline-flex items-center gap-1 rounded-md px-3 py-1 text-label-md font-bold text-uch-blue transition-colors hover:bg-uch-bg">
-                                        Ver ticket
-                                        <span class="material-symbols-outlined text-[16px]">visibility</span>
-                                    </a>
                                 </td>
                                 <td><div class="hv-resumen" title="{{ $pedido->resumen }}">{{ $pedido->resumen }}</div></td>
                                 <td>{{ $metodosPago[$pedido->metodo_pago] ?? ($pedido->metodo_pago ?: 'Sin registro') }}</td>

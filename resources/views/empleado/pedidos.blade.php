@@ -142,8 +142,6 @@
                     $esCaja = $pedido->esDeEmpleado();
                 @endphp
                 <article class="pedido-card relative flex flex-col overflow-hidden rounded-card bg-uch-surface shadow-uch-card">
-                    <div class="h-1 w-full {{ $estilo['barra'] }}"></div>
-
                     <div class="flex grow flex-col gap-4 p-4">
                         <div class="flex items-start justify-between gap-3">
                             <div class="min-w-0">
