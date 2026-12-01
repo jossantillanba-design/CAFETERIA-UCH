@@ -2,6 +2,7 @@
     <main class="min-h-screen w-full grid grid-cols-1 lg:grid-cols-2">
         <!-- Panel institucional -->
         <section class="relative bg-gradient-to-br from-uch-navy via-[#162D57] to-uch-blue text-white p-8 sm:p-10 lg:p-12 xl:p-16 flex flex-col justify-between overflow-hidden shadow-2xl">
+            <img src="{{ asset('images/login-comedor.jpg') }}" alt="" aria-hidden="true" class="absolute inset-0 h-full w-full object-cover opacity-45 pointer-events-none">
             <div class="absolute inset-0 pointer-events-none opacity-10 bg-[radial-gradient(circle_at_20%_20%,#00AEEF_0,transparent_45%),radial-gradient(circle_at_80%_60%,#00B4A6_0,transparent_40%)]"></div>
             <div class="absolute inset-0 bg-gradient-to-t from-uch-navy/95 via-uch-navy/70 to-transparent pointer-events-none"></div>
             <div class="absolute -bottom-24 -right-24 w-80 h-80 rounded-full bg-uch-cyan/20 blur-3xl pointer-events-none"></div>
@@ -18,14 +19,14 @@
                         <img src="{{ asset('images/uch-isotipo.svg') }}" alt="Isotipo UCH" class="w-full h-full object-contain">
                     </div>
                     <div>
-                        <div class="flex items-center gap-2">
-                            <span class="font-rubik font-extrabold text-xl tracking-tight text-white leading-none">UCH</span>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="font-rubik font-extrabold text-xl tracking-tight text-white leading-none uppercase">Grupo HASP Service</span>
                             <span class="text-[11px] px-2 py-0.5 rounded-full bg-white/15 text-white/90 font-medium tracking-wide border border-white/10">CAMPUS LOS OLIVOS</span>
                         </div>
                         <p class="text-sm font-medium text-slate-200 mt-1 flex items-center gap-1.5">
                             <span>Comedor Universitario</span>
                             <span class="text-uch-cyan">•</span>
-                            <span class="text-slate-300">Pabellón A</span>
+                            <span class="text-slate-300">Pabellón C · 1er Piso</span>
                         </p>
                     </div>
                 </div>
