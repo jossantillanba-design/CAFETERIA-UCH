@@ -33,7 +33,7 @@
             <div class="flex items-center bg-uch-navy-dark px-3 py-5">
                 <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-uch-teal font-rubik font-bold text-white">UCH</span>
                 <div class="sidebar-label min-w-0">
-                    <p class="truncate font-rubik text-body-md font-bold text-white">Comedor Operación</p>
+                    <p class="truncate font-rubik text-body-md font-bold uppercase tracking-wide text-white">Grupo HASP Service</p>
                     <p class="truncate text-body-sm text-white/60">Campus Los Olivos</p>
                 </div>
             </div>
