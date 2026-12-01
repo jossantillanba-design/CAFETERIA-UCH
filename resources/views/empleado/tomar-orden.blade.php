@@ -586,15 +586,8 @@
                         { clave: 'fondo', etiqueta: 'Fondo' },
                         { clave: 'refresco', etiqueta: 'Refresco' },
                     ],
-                    metodos: [
-                        { valor: 'efectivo', etiqueta: 'Efectivo', icono: 'payments' },
-                        { valor: 'yape_plin', etiqueta: 'Yape/Plin', icono: 'account_balance_wallet' },
-                        { valor: 'tarjeta', etiqueta: 'Tarjeta POS', icono: 'credit_card' },
-                    ],
                     vista: 'menus',
-                    menuActivoId: null,
                     selecciones: {},
-                    busqueda: '',
                     items: [],
                     menuSeleccionadoId: null,
                     buscarProducto: '',
@@ -609,27 +602,28 @@
                     tipoConsumo: 'salon',
                     metodoPago: 'efectivo',
                     montoRecibido: '',
-                    hora: '',
                     aviso: '',
                     temporizadorAviso: null,
 
                     init() {
-                        const vacias = {};
-
                         this.menus.forEach((menu) => {
-                            vacias[menu.id] = { entrada: null, fondo: null, refresco: null };
+                            this.selecciones[menu.id] = { entrada: '', fondo: '', refresco: '' };
                         });
 
-                        const primeraDisponible = this.menus.find((menu) => !menu.agotado) ?? this.menus[0] ?? null;
-                        this.menuSeleccionadoId = primeraDisponible ? primeraDisponible.id : null;
+                        const primera = this.menus.find((menu) => ! menu.agotado) ?? this.menus[0] ?? null;
+                        this.menuSeleccionadoId = primera ? primera.id : null;
+                    },
+
+                    get menuSeleccionado() {
+                        return this.menus.find((menu) => menu.id === this.menuSeleccionadoId) ?? null;
                     },
 
                     get cantidadItems() {
                         return this.items.reduce((suma, item) => suma + Number(item.cantidad || 0), 0);
                     },
 
-                    actualizarHora() {
-                        this.hora = new Date().toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit', hour12: true });
+                    get total() {
+                        return this.items.reduce((suma, item) => suma + Number(item.precio) * Number(item.cantidad), 0);
                     },
 
                     get subtotal() {
@@ -645,17 +639,21 @@
                             return 0;
                         }
 
-                        const fondo = this.opcionDe(menu, 'fondo', sel.fondo);
-
-                        return fondo ? Number(fondo.precio) : null;
+                        return Math.max(0, Math.round((Number(this.montoRecibido) - this.total) * 100) / 100);
                     },
 
-                    get menuSeleccionado() {
-                        return this.menus.find((menu) => menu.id === this.menuSeleccionadoId) ?? null;
+                    mostrarAviso(texto) {
+                        this.aviso = texto;
+                        clearTimeout(this.temporizadorAviso);
+                        this.temporizadorAviso = setTimeout(() => { this.aviso = ''; }, 3500);
                     },
 
                     seleccionarMenu(menuId) {
                         this.menuSeleccionadoId = menuId;
+                    },
+
+                    opcionDe(menu, tiempo, id) {
+                        return ((menu.opciones || {})[tiempo] || []).find((opcion) => opcion.id === Number(id)) || null;
                     },
 
                     menusVisibles() {
@@ -667,12 +665,8 @@
                     productosVisibles(categoria) {
                         const busqueda = this.buscarProducto.trim().toLowerCase();
 
-                        return this.productos.filter((producto) => {
-                            const coincideCategoria = producto.categoria === categoria;
-                            const coincideBusqueda = busqueda === '' || producto.nombre.toLowerCase().includes(busqueda);
-
-                            return coincideCategoria && coincideBusqueda;
-                        });
+                        return this.productos.filter((producto) => producto.categoria === categoria
+                            && (busqueda === '' || producto.nombre.toLowerCase().includes(busqueda)));
                     },
 
                     cerrarResultados() {
@@ -727,55 +721,63 @@
                     },
 
                     agregarMenu(menuId) {
-                        const menu = this.menus.find((item) => item.id === menuId);
-                        const seleccion = this.selecciones[menuId] || {};
+                        const menu = this.menus.find((registro) => registro.id === menuId);
+                        const seleccion = this.selecciones[menuId];
 
-                        if (!menu) {
+                        if (! menu || ! seleccion) {
                             return;
                         }
 
-                        const entrada = Number(seleccion.entrada || 0);
-                        const fondo = Number(seleccion.fondo || 0);
-                        const refresco = Number(seleccion.refresco || 0);
+                        const entrada = this.opcionDe(menu, 'entrada', seleccion.entrada);
+                        const fondo = this.opcionDe(menu, 'fondo', seleccion.fondo);
+                        const refresco = this.opcionDe(menu, 'refresco', seleccion.refresco);
 
-                        if (!entrada || !fondo || !refresco) {
-                            window.alert('Selecciona entrada, fondo y refresco antes de agregar el menú.');
+                        if (! entrada || ! fondo || ! refresco) {
+                            this.mostrarAviso('Selecciona entrada, fondo y refresco antes de agregar el menú.');
 
-                    agregarMenu() {
-                        if (! this.puedeAgregarMenu) {
                             return;
                         }
 
-                        const menu = this.menuActivo;
-                        const sel = this.seleccionActiva;
-                        const nombres = {};
-
-                        this.tiempos.forEach((tiempo) => {
-                            const opcion = this.opcionDe(menu, tiempo.clave, sel[tiempo.clave]);
-                            nombres[tiempo.clave] = opcion ? opcion.nombre : 'Opción';
-                        });
+                        const precio = menu.precioVariable ? Number(fondo.precio) : Number(menu.precioBase);
 
                         this.items.push({
                             tipo: 'menu',
                             menu_id: menu.id,
                             id: '',
                             cantidad: 1,
-                            opciones: { entrada, fondo, refresco },
+                            opciones: { entrada: entrada.id, fondo: fondo.id, refresco: refresco.id },
                             nombre: menu.titulo,
-                            detalle: `${nombres.entrada} + ${nombres.fondo} + ${nombres.refresco}`,
+                            detalle: `${entrada.nombre} + ${fondo.nombre} + ${refresco.nombre}`,
                             precio,
                         });
 
-                    cantidadEnTicket(productoId) {
-                        const item = this.items.find((registro) => registro.clave === 'producto-' + productoId);
+                        this.selecciones[menuId] = { entrada: '', fondo: '', refresco: '' };
+                    },
 
-                        return item ? item.cantidad : 0;
+                    cantidadEnTicket(productoId) {
+                        return this.items
+                            .filter((item) => item.tipo === 'producto' && item.id === productoId)
+                            .reduce((suma, item) => suma + Number(item.cantidad), 0);
                     },
 
                     agregarProducto(productoId) {
-                        const producto = this.productos.find((item) => item.id === productoId);
+                        const producto = this.productos.find((registro) => registro.id === productoId);
 
-                        if (!producto || producto.stock <= 0) {
+                        if (! producto || producto.stock <= 0) {
+                            return;
+                        }
+
+                        const existente = this.items.find((item) => item.tipo === 'producto' && item.id === productoId);
+
+                        if (this.cantidadEnTicket(productoId) >= producto.stock) {
+                            this.mostrarAviso('No hay más stock de ' + producto.nombre + '.');
+
+                            return;
+                        }
+
+                        if (existente) {
+                            existente.cantidad = Math.min(50, Number(existente.cantidad) + 1);
+
                             return;
                         }
 
@@ -786,7 +788,7 @@
                             cantidad: 1,
                             opciones: null,
                             nombre: producto.nombre,
-                            detalle: producto.descripcion || 'Adicional al paso',
+                            detalle: producto.descripcion || 'Producto adicional',
                             precio: Number(producto.precio),
                         });
                     },
@@ -796,17 +798,12 @@
                     },
 
                     cancelarOrden() {
-                        if (!window.confirm('¿Cancelar la orden actual?')) {
+                        if (! window.confirm('¿Cancelar la orden actual?')) {
                             return;
                         }
 
-                        clearTimeout(this.temporizadorBusqueda);
                         this.items = [];
-                        this.clienteId = '';
-                        this.clienteNombre = '';
-                        this.clienteCodigo = '';
-                        this.resultadosCliente = [];
-                        this.mostrarResultados = false;
+                        this.limpiarCliente();
                         this.tipoConsumo = 'salon';
                         this.metodoPago = 'efectivo';
                         this.montoRecibido = '';
