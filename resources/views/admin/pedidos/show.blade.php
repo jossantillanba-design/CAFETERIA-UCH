@@ -19,6 +19,17 @@
         $tipoCliente = $pedido->cliente
             ? ($pedido->cliente->rol === 'cliente' ? 'Estudiante UCH' : 'Usuario interno')
             : 'Mostrador';
+
+        // Mismos datos que el ticket del empleado (accesores del modelo Pedido).
+        $nombreCliente = $pedido->nombre_cliente;
+        $codigoCliente = $pedido->codigo_cliente;
+        $modalidad = $pedido->tipo_consumo === \App\Models\Pedido::TIPO_CONSUMO_LLEVAR ? 'Para llevar' : 'En salón';
+        $metodosPagoEtiqueta = [
+            'efectivo' => 'Efectivo',
+            'yape_plin' => 'Yape/Plin',
+            'tarjeta' => 'Tarjeta POS',
+        ];
+        $metodoPagoEtiqueta = $metodosPagoEtiqueta[$pedido->metodo_pago] ?? ($pedido->metodo_pago ?: 'Efectivo en caja');
     @endphp
 
     <div class="mx-auto flex w-full max-w-[1400px] flex-col gap-space-lg px-4 py-6 sm:px-6 lg:px-8">
@@ -102,7 +113,7 @@
                             </div>
                             <div class="flex flex-col">
                                 <span class="text-label-md text-uch-muted">Modalidad</span>
-                                <span class="text-label-lg font-semibold text-uch-navy">Consumo Inmediato</span>
+                                <span class="text-label-lg font-semibold text-uch-navy">{{ $modalidad }}</span>
                             </div>
                             <div class="flex flex-col">
                                 <span class="text-label-md text-uch-muted">Turno Operativo</span>
@@ -233,7 +244,10 @@
                             </div>
                             <div class="flex min-w-0 flex-col">
                                 <span class="text-label-md text-uch-muted">Cliente</span>
-                                <span class="text-label-lg font-bold text-uch-navy">{{ $pedido->cliente->name ?? 'Cliente en mostrador' }}</span>
+                                <span class="text-label-lg font-bold text-uch-navy">{{ $nombreCliente }}</span>
+                                @if ($codigoCliente)
+                                    <span class="text-body-sm text-uch-muted">Código: {{ $codigoCliente }}</span>
+                                @endif
                                 <span class="truncate text-body-sm text-uch-muted">
                                     {{ $pedido->cliente?->email ?? 'Sin correo registrado' }} • {{ $tipoCliente }}
                                 </span>
@@ -283,7 +297,10 @@
                                     @endif
                                     <span class="text-price-tag text-uch-navy">S/ {{ number_format((float) $pedido->total, 2) }}</span>
                                 </div>
-                                <span class="mt-1 text-body-sm text-uch-muted">{{ $pedido->metodo_pago ?: 'Efectivo en caja' }}</span>
+                                <span class="mt-1 text-body-sm text-uch-muted">{{ $metodoPagoEtiqueta }}</span>
+                                @if ($pedido->monto_recibido !== null)
+                                    <span class="text-body-sm text-uch-muted">Recibido: S/ {{ number_format((float) $pedido->monto_recibido, 2) }} • Vuelto: S/ {{ number_format((float) ($pedido->vuelto ?? 0), 2) }}</span>
+                                @endif
                                 @if ($pedido->codigo_transaccion)
                                     <span class="text-body-sm text-uch-muted">Operación: {{ $pedido->codigo_transaccion }}</span>
                                 @endif
