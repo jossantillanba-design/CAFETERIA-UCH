@@ -31,6 +31,7 @@ class EmpleadoPedidosTest extends TestCase
         $this->crearPedido([
             'atendido_por' => $empleado->id,
             'cliente_nombre_caja' => 'Juan Mostrador',
+            'cliente_codigo' => '20231234',
             'origen' => Pedido::ORIGEN_CAJA,
             'tipo_consumo' => Pedido::TIPO_CONSUMO_SALON,
             'estado' => 'listo',
@@ -51,9 +52,10 @@ class EmpleadoPedidosTest extends TestCase
             ->assertSee('Pedidos en vivo')
             ->assertSee('Cocina y barra')
             ->assertSee('Allison Web')
-            ->assertSee('Web · Pagado')
+            ->assertSee('Cliente · Web')
             ->assertSee('Juan Mostrador')
-            ->assertSee('Mostrador · Caja')
+            ->assertSee('Código: 20231234')
+            ->assertSee('Empleado · Mostrador')
             ->assertSee('Vuelto S/ 1.00')
             ->assertSee('Confirmar entrega')
             ->assertDontSee('Pedido Entregado');
@@ -137,6 +139,7 @@ class EmpleadoPedidosTest extends TestCase
             'atendido_por' => $empleado->id,
             'origen' => Pedido::ORIGEN_CAJA,
             'cliente_nombre_caja' => 'Juan Pérez',
+            'cliente_codigo' => '20231234',
             'tipo_consumo' => Pedido::TIPO_CONSUMO_LLEVAR,
             'estado' => 'entregado',
             'total' => 15,
@@ -150,17 +153,37 @@ class EmpleadoPedidosTest extends TestCase
 
         $this->actingAs(User::factory()->empleado()->create())->get('/empleado/pedidos/'.$pedido->id.'/ticket')
             ->assertOk()
-            ->assertSee('COMEDOR UNIVERSITARIO')
-            ->assertSee('Detalle de consumos')
+            ->assertSee('GRUPO HASP SERVICE')
+            ->assertSee('Cafetería UCH · Comedor Universitario')
+            ->assertSee('RUC: 20512836471')
+            ->assertSee('Ticket de venta')
             ->assertSee('Café con leche')
             ->assertSee('S/ 15.00')
-            ->assertSee('Mostrador · Ana Cajera')
+            ->assertSee('Ana Cajera')
+            ->assertSee('Juan Pérez')
+            ->assertSee('20231234')
             ->assertSee('Para llevar')
-            ->assertSee('Monto recibido (Efectivo)')
-            ->assertSee('Vuelto entregado')
+            ->assertSee('Monto recibido')
+            ->assertSee('Vuelto a entregar')
             ->assertSee('S/ 5.00')
             ->assertSee('OP: CAJA-20261123-0001')
             ->assertSee('Imprimir ticket')
+            ->assertSee('window.print()', false);
+    }
+
+    public function test_ticket_page_can_auto_print_after_confirming_an_order(): void
+    {
+        $pedido = $this->crearPedido([
+            'cliente_nombre_caja' => 'Cliente impresión',
+            'cliente_codigo' => '20238888',
+            'origen' => Pedido::ORIGEN_CAJA,
+            'codigo_transaccion' => 'CAJA-20261123-0009',
+        ]);
+
+        $this->actingAs(User::factory()->empleado()->create())
+            ->get('/empleado/pedidos/'.$pedido->id.'/ticket?imprimir=1')
+            ->assertOk()
+            ->assertSee("window.addEventListener('load'", false)
             ->assertSee('window.print()', false);
     }
 

@@ -18,8 +18,8 @@
 
             $origenes = [
                 'todos' => 'Todos los orígenes',
-                'web' => 'Solo web',
-                'caja' => 'Solo mostrador',
+                'web' => 'Cliente (web)',
+                'caja' => 'Empleado (mostrador)',
             ];
 
             $metodosFiltro = [
@@ -152,8 +152,9 @@
                         @forelse ($historial as $pedido)
                             @php
                                 $estilo = $estilosEstado[$pedido->estado] ?? $estilosEstado['entregado'];
-                                $nombreCliente = $pedido->cliente_nombre_caja ?: ($pedido->cliente->name ?? 'Mostrador');
-                                $esCaja = $pedido->origen === \App\Models\Pedido::ORIGEN_CAJA;
+                                $nombreCliente = $pedido->nombre_cliente;
+                                $codigoCliente = $pedido->codigo_cliente;
+                                $esCaja = $pedido->esDeEmpleado();
                             @endphp
                             <tr class="transition-colors hover:bg-uch-bg">
                                 <td class="whitespace-nowrap px-4 py-3.5 font-rubik text-label-lg font-bold text-uch-navy">
@@ -164,7 +165,9 @@
                                 </td>
                                 <td class="px-4 py-3.5">
                                     <span class="block text-label-lg font-semibold text-uch-text">{{ $nombreCliente }}</span>
-                                    <span class="text-body-sm text-uch-muted">{{ $esCaja ? 'Mostrador' : 'Web' }}</span>
+                                    <span class="text-body-sm text-uch-muted">
+                                        {{ $esCaja ? 'Empleado' : 'Cliente' }}{{ $codigoCliente ? ' · Código '.$codigoCliente : '' }}
+                                    </span>
                                 </td>
                                 <td class="max-w-[280px] px-4 py-3.5 text-body-sm text-uch-text">
                                     <span class="block truncate" title="{{ $pedido->resumen }}">{{ $pedido->resumen }}</span>

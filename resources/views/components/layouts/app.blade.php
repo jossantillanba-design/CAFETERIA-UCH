@@ -30,7 +30,7 @@
         @include('layouts.navigation')
     @endif
 
-    <main class="flex-1 w-full {{ $esOperacion ? 'pt-16 pl-[76px] lg:pl-[248px]' : 'pt-16' }}">
+    <main class="flex-1 w-full {{ $esOperacion ? 'pt-16 main-operacion' : 'pt-16' }}">
         {{ $slot }}
     </main>
 

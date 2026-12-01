@@ -1,6 +1,32 @@
 <x-layouts.app>
     <x-empleado-nav />
 
+    <style>
+        @media print {
+            @page {
+                size: 80mm auto;
+                margin: 3mm;
+            }
+
+            body {
+                background: #FFFFFF !important;
+            }
+
+            main {
+                padding: 0 !important;
+            }
+
+            .ticket-80 {
+                width: 80mm !important;
+                max-width: 80mm !important;
+                margin: 0 !important;
+                border: 0 !important;
+                border-radius: 0 !important;
+                box-shadow: none !important;
+            }
+        }
+    </style>
+
     @php
         $estilosEstado = [
             'pendiente' => ['etiqueta' => 'bg-uch-amber/15 text-[#B45309]', 'punto' => 'bg-uch-amber', 'texto' => 'Pendiente'],
@@ -11,14 +37,19 @@
         ];
 
         $estilo = $estilosEstado[$pedido->estado] ?? $estilosEstado['pendiente'];
-        $esCaja = $pedido->origen === \App\Models\Pedido::ORIGEN_CAJA;
-        $nombreCliente = $pedido->cliente_nombre_caja ?: ($pedido->cliente->name ?? 'Cliente en mostrador');
+        $esMostrador = $pedido->esDeEmpleado();
+        $nombreCliente = $pedido->nombre_cliente;
+        $codigoCliente = $pedido->codigo_cliente;
+        $cajero = $esMostrador ? ($pedido->atendidoPor?->name ?? 'Caja') : 'Autoservicio web';
+        $fechaPedido = $pedido->created_at->copy()->timezone('America/Lima');
+
         $metodosPago = [
             'efectivo' => 'Efectivo',
             'yape_plin' => 'Yape/Plin',
             'tarjeta' => 'Tarjeta POS',
         ];
         $metodoPago = $metodosPago[$pedido->metodo_pago] ?? ($pedido->metodo_pago ?: 'Sin registro');
+        $cantidadItems = (int) $pedido->detalles->sum('cantidad');
     @endphp
 
     <div class="mx-auto w-full max-w-[1100px] px-4 py-6 sm:px-6 lg:px-8">
@@ -30,7 +61,7 @@
                     Volver a pedidos en vivo
                 </a>
                 <h1 class="mt-2 font-rubik text-headline-lg-mobile tracking-tight text-uch-navy lg:text-headline-lg">
-                    Ticket #{{ str_pad((string) $pedido->id, 3, '0', STR_PAD_LEFT) }}
+                    Ticket {{ $codigoOperacion }}
                 </h1>
             </div>
 
@@ -39,6 +70,11 @@
                     <span class="h-2 w-2 rounded-full {{ $estilo['punto'] }}"></span>
                     {{ $estilo['texto'] }}
                 </span>
+                <a href="{{ route('empleado.tomar-orden.create') }}"
+                   class="inline-flex items-center gap-2 rounded-lg border border-uch-border bg-uch-surface px-4 py-2.5 text-label-lg font-bold text-uch-navy transition-colors hover:border-uch-blue">
+                    <span class="material-symbols-outlined text-[20px]">add</span>
+                    Nueva orden
+                </a>
                 <button type="button" onclick="window.print()"
                         class="inline-flex items-center gap-2 rounded-lg bg-uch-surface px-4 py-2.5 text-label-lg font-bold text-uch-navy shadow-uch-card transition-all hover:bg-uch-bg active:scale-95">
                     <span class="material-symbols-outlined text-[20px] text-uch-blue">print</span>
@@ -47,128 +83,125 @@
             </div>
         </section>
 
-        <article class="print-card overflow-hidden rounded-card bg-uch-surface shadow-[0_10px_30px_rgba(27,54,104,0.12)]">
-            <div class="h-3 w-full bg-gradient-to-r from-uch-navy via-uch-blue to-uch-cyan"></div>
-            <div class="h-1.5 w-full bg-uch-cyan"></div>
+        <article class="ticket-80 print-card mx-auto w-full max-w-[360px] overflow-hidden rounded-card bg-uch-surface shadow-[0_10px_30px_rgba(27,54,104,0.12)]">
+            <div class="h-1.5 w-full bg-gradient-to-r from-uch-navy via-uch-blue to-uch-cyan"></div>
 
-            <div class="flex flex-col gap-6 p-6 md:p-8">
-                <header class="-mx-6 -mt-6 flex flex-col gap-4 border-b border-uch-border bg-uch-bg/60 p-6 sm:flex-row sm:items-center sm:justify-between md:-mx-8 md:-mt-8 md:p-8">
-                    <div class="flex items-start gap-4">
-                        <div class="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-uch-navy font-rubik text-headline-md text-white shadow-md">UCH</div>
-                        <div class="flex flex-col">
-                            <p class="font-rubik text-headline-sm leading-tight tracking-tight text-uch-navy">COMEDOR UNIVERSITARIO</p>
-                            <p class="text-label-md font-bold uppercase tracking-wider text-uch-blue">Campus Los Olivos • Pabellón A</p>
-                            <p class="text-body-sm text-uch-muted">RUC: 20512836471 • Boleta Electrónica</p>
-                        </div>
-                    </div>
-                    <div class="flex flex-col items-start rounded-xl bg-uch-surface px-4 py-2.5 shadow-uch-card sm:items-end">
-                        <span class="text-label-md font-semibold uppercase tracking-wider text-uch-muted">Comprobante interno</span>
-                        <span class="font-rubik text-headline-sm text-uch-navy">#{{ str_pad((string) $pedido->id, 3, '0', STR_PAD_LEFT) }}-{{ $pedido->created_at->year }}</span>
-                        <span class="text-body-sm text-uch-muted">{{ $pedido->created_at->format('d/m/Y • h:i:s a') }}</span>
-                    </div>
+            <div class="p-5 text-[12px] leading-snug text-uch-text">
+                <header class="border-b border-dashed border-uch-border pb-3 text-center">
+                    <p class="font-rubik text-title-dish font-bold tracking-wide text-uch-navy">GRUPO HASP SERVICE</p>
+                    <p class="font-semibold text-uch-navy">Cafetería UCH · Comedor Universitario</p>
+                    <p class="text-uch-muted">RUC: 20512836471</p>
+                    <p class="text-uch-muted">Campus Los Olivos · Pabellón A</p>
+                    <p class="mt-2 font-rubik text-body-md font-bold uppercase tracking-widest text-uch-navy">Ticket de venta</p>
                 </header>
 
-                <section class="grid grid-cols-1 gap-3 rounded-xl bg-uch-bg p-3.5 sm:grid-cols-2">
-                    <div class="flex flex-col">
-                        <span class="text-label-md text-uch-muted">Cliente</span>
-                        <span class="text-label-lg font-semibold text-uch-navy">{{ $nombreCliente }}</span>
-                        <span class="text-body-sm text-uch-muted">{{ $pedido->cliente?->email ?? 'Cliente en mostrador' }}</span>
-                    </div>
-                    <div class="flex flex-col sm:items-end">
-                        <span class="text-label-md text-uch-muted">Atención</span>
-                        <span class="text-label-lg font-semibold text-uch-navy">
-                            {{ $esCaja ? 'Mostrador · '.$pedido->atendidoPor?->name : 'Canal web (Autoservicio)' }}
-                        </span>
-                        <span class="text-body-sm text-uch-muted">
-                            {{ $esCaja ? ($pedido->tipo_consumo === 'llevar' ? 'Para llevar' : 'En salón') : 'Pedido virtual' }}
-                        </span>
-                    </div>
+                <section class="grid grid-cols-[auto_1fr] gap-x-2 gap-y-0.5 border-b border-dashed border-uch-border py-3">
+                    <span class="text-uch-muted">N.° de ticket</span>
+                    <span class="text-right font-bold text-uch-navy">{{ $codigoOperacion }}</span>
+                    <span class="text-uch-muted">Fecha</span>
+                    <span class="text-right">{{ $fechaPedido->format('d/m/Y') }}</span>
+                    <span class="text-uch-muted">Hora</span>
+                    <span class="text-right">{{ $fechaPedido->format('g:i a') }}</span>
+                    <span class="text-uch-muted">Cajero</span>
+                    <span class="text-right font-semibold">{{ $cajero }}</span>
+                    <span class="text-uch-muted">Origen</span>
+                    <span class="text-right">{{ $pedido->origen_etiqueta }}</span>
+                    <span class="text-uch-muted">Cliente</span>
+                    <span class="text-right font-semibold">{{ $nombreCliente }}</span>
+                    <span class="text-uch-muted">Código</span>
+                    <span class="text-right font-mono">{{ $codigoCliente ?: '—' }}</span>
+                    @if ($esMostrador)
+                        <span class="text-uch-muted">Modalidad</span>
+                        <span class="text-right">{{ $pedido->tipo_consumo === 'llevar' ? 'Para llevar' : 'En salón' }}</span>
+                    @endif
                 </section>
 
-                <section class="flex flex-col gap-3">
-                    <div class="flex items-center justify-between border-b border-uch-border pb-1">
-                        <span class="text-label-md font-bold uppercase tracking-wider text-uch-blue">Detalle de consumos</span>
-                        <span class="text-label-md text-uch-muted">{{ $pedido->detalles->sum('cantidad') }} unidades registradas</span>
-                    </div>
-
-                    @forelse ($pedido->detalles as $detalle)
-                        <div class="flex items-center justify-between rounded-xl p-3.5 transition-colors hover:bg-uch-bg">
-                            <div class="flex items-center gap-3.5">
-                                <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-uch-blue/10 text-uch-blue shadow-sm">
-                                    <span class="material-symbols-outlined text-[24px]">{{ $detalle->tipo_item === 'menu' ? 'restaurant' : 'local_cafe' }}</span>
-                                </div>
-                                <div class="flex min-w-0 flex-col">
-                                    <span class="text-title-dish text-uch-text">
-                                        {{ $detalle->cantidad }}x {{ $detalle->tipo_item === 'menu' ? ($detalle->menu->titulo ?? 'Menú del día') : ($detalle->producto->nombre ?? 'Producto') }}
-                                    </span>
-                                    <span class="truncate text-body-sm text-uch-muted">
-                                        S/ {{ number_format((float) $detalle->precio_unitario, 2) }} c/u •
-                                        {{ $detalle->tipo_item === 'menu' ? ($detalle->detalle_menu ?: 'Menú del día') : ($detalle->producto->descripcion ?: 'Consumo UCH') }}
-                                    </span>
-                                </div>
-                            </div>
-                            <span class="shrink-0 text-price-tag text-uch-navy">S/ {{ number_format((float) $detalle->subtotal, 2) }}</span>
-                        </div>
-                    @empty
-                        <p class="py-8 text-center text-body-sm text-uch-muted">Este ticket no tiene consumos registrados.</p>
-                    @endforelse
+                <section class="border-b border-dashed border-uch-border py-3">
+                    <table class="w-full table-fixed text-[11px]">
+                        <thead>
+                            <tr class="border-b border-uch-border text-left uppercase tracking-wide text-uch-muted">
+                                <th class="w-9 pb-1 font-bold">Cant.</th>
+                                <th class="pb-1 font-bold">Descripción</th>
+                                <th class="w-16 pb-1 text-right font-bold">Importe</th>
+                            </tr>
+                        </thead>
+                        <tbody class="align-top">
+                            @forelse ($pedido->detalles as $detalle)
+                                <tr class="border-b border-dashed border-uch-border/70 last:border-0">
+                                    <td class="py-1.5 font-semibold">{{ $detalle->cantidad }}</td>
+                                    <td class="py-1.5">
+                                        <span class="font-semibold text-uch-navy">
+                                            {{ $detalle->tipo_item === 'menu' ? ($detalle->menu->titulo ?? 'Menú del día') : ($detalle->producto->nombre ?? 'Producto') }}
+                                        </span>
+                                        <span class="block text-[10px] leading-tight text-uch-muted">
+                                            {{ $detalle->tipo_item === 'menu'
+                                                ? ($detalle->detalle_menu ?: 'Menú del día')
+                                                : ($detalle->producto->descripcion ?: 'Consumo UCH') }}
+                                        </span>
+                                    </td>
+                                    <td class="py-1.5 text-right font-semibold text-uch-navy">S/ {{ number_format((float) $detalle->subtotal, 2) }}</td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="3" class="py-6 text-center text-uch-muted">Este ticket no tiene consumos registrados.</td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
                 </section>
 
-                <div class="-mx-6 flex items-center justify-between overflow-hidden py-4 md:-mx-8">
-                    <div class="-ml-3 h-6 w-6 rounded-full bg-uch-bg shadow-inner"></div>
-                    <div class="mx-3 flex-1 border-b-2 border-dashed border-uch-border"></div>
-                    <div class="-mr-3 h-6 w-6 rounded-full bg-uch-bg shadow-inner"></div>
-                </div>
-
-                <section class="flex flex-col gap-2.5 px-1 text-body-md text-uch-muted">
-                    <div class="flex items-center justify-between">
-                        <span>Subtotal afecto</span>
+                <section class="space-y-0.5 border-b border-dashed border-uch-border py-3">
+                    <div class="flex items-center justify-between text-uch-muted">
+                        <span>Cant. de ítems</span>
+                        <span class="font-semibold text-uch-text">{{ $cantidadItems }}</span>
+                    </div>
+                    <div class="flex items-center justify-between text-uch-muted">
+                        <span>Subtotal (sin IGV)</span>
                         <span class="font-semibold text-uch-text">S/ {{ number_format($subtotal, 2) }}</span>
                     </div>
-                    <div class="flex items-center justify-between">
+                    <div class="flex items-center justify-between text-uch-muted">
                         <span>IGV (18%)</span>
                         <span class="font-semibold text-uch-text">S/ {{ number_format($igv, 2) }}</span>
                     </div>
-
-                    @if ($pedido->monto_recibido !== null)
-                        <div class="flex items-center justify-between">
-                            <span>Monto recibido ({{ $metodoPago }})</span>
-                            <span class="font-semibold text-uch-text">S/ {{ number_format((float) $pedido->monto_recibido, 2) }}</span>
-                        </div>
-                        <div class="flex items-center justify-between">
-                            <span>Vuelto entregado</span>
-                            <span class="font-semibold text-[#008779]">S/ {{ number_format((float) ($pedido->vuelto ?? 0), 2) }}</span>
-                        </div>
-                    @else
-                        <div class="flex items-center justify-between">
-                            <span>Método de pago</span>
-                            <span class="font-semibold text-uch-text">{{ $metodoPago }}</span>
-                        </div>
-                    @endif
-
-                    <div class="mt-2 flex items-center justify-between rounded-xl bg-uch-bg p-4 shadow-uch-card">
-                        <div class="flex flex-col">
-                            <span class="text-title-dish uppercase tracking-tight text-uch-navy">Total del pedido</span>
-                            <span class="text-body-sm text-uch-muted">
-                                {{ $pedido->pagado ? 'Importe cancelado en moneda nacional (PEN)' : 'Pendiente de cobro en moneda nacional (PEN)' }}
-                            </span>
-                        </div>
-                        <span class="font-rubik text-headline-lg text-uch-navy">S/ {{ number_format((float) $pedido->total, 2) }}</span>
+                    <div class="mt-1 flex items-center justify-between border-t border-uch-border pt-1.5">
+                        <span class="font-rubik text-body-md font-bold uppercase tracking-wide text-uch-navy">Total</span>
+                        <span class="font-rubik text-title-dish font-bold text-uch-navy">S/ {{ number_format((float) $pedido->total, 2) }}</span>
                     </div>
                 </section>
 
-                <footer class="flex flex-col items-center justify-center gap-3 rounded-xl bg-uch-bg/60 p-5">
-                    <div class="flex w-full max-w-sm flex-col items-center gap-1.5">
-                        <div class="flex h-12 w-full items-center justify-center gap-0.5 rounded-lg bg-uch-surface px-4 py-2 shadow-uch-card font-mono text-body-md tracking-widest text-uch-navy">
-                            {{ $codigoOperacion }}
-                        </div>
-                        <span class="text-label-md font-bold uppercase tracking-widest text-uch-navy">OP: {{ $codigoOperacion }}</span>
+                <section class="space-y-0.5 py-3">
+                    <div class="flex items-center justify-between text-uch-muted">
+                        <span>Método de pago</span>
+                        <span class="font-semibold text-uch-text">{{ $metodoPago }}</span>
                     </div>
-                    <p class="max-w-md text-center text-body-sm text-uch-muted">
-                        Válido para recojo en barra • Comedor Central Pabellón A • Conservar ticket digital para reclamos o cambios de menú.
-                    </p>
+                    @if ($pedido->monto_recibido !== null)
+                        <div class="flex items-center justify-between text-uch-muted">
+                            <span>Monto recibido</span>
+                            <span class="font-semibold text-uch-text">S/ {{ number_format((float) $pedido->monto_recibido, 2) }}</span>
+                        </div>
+                        <div class="flex items-center justify-between text-uch-muted">
+                            <span>Vuelto a entregar</span>
+                            <span class="font-semibold text-[#008779]">S/ {{ number_format((float) ($pedido->vuelto ?? 0), 2) }}</span>
+                        </div>
+                    @endif
+                </section>
+
+                <footer class="border-t border-dashed border-uch-border pt-3 text-center">
+                    <p class="font-semibold text-uch-navy">¡Gracias por su preferencia!</p>
+                    <p class="text-[10px] text-uch-muted">Conserve su ticket para recoger su pedido en barra.</p>
+                    <p class="mt-2 font-mono text-[10px] tracking-wider text-uch-muted">OP: {{ $codigoOperacion }}</p>
                 </footer>
             </div>
         </article>
     </div>
+
+    @if (request()->boolean('imprimir'))
+        @push('scripts')
+            <script>
+                window.addEventListener('load', () => {
+                    window.setTimeout(() => window.print(), 400);
+                });
+            </script>
+        @endpush
+    @endif
 </x-layouts.app>

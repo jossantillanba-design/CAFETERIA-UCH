@@ -32,9 +32,11 @@ class OrdenCajaService
             }
 
             $pedido = Pedido::create([
+                'cliente_id' => $datos['cliente_id'] ?? null,
                 'atendido_por' => auth()->id(),
                 'origen' => Pedido::ORIGEN_CAJA,
                 'cliente_nombre_caja' => $datos['cliente_nombre_caja'],
+                'cliente_codigo' => $datos['cliente_codigo'],
                 'tipo_consumo' => $datos['tipo_consumo'],
                 'estado' => 'pendiente',
                 'total' => $total,

@@ -93,8 +93,9 @@
                 @php
                     $estilo = $estilosEstado[$pedido->estado] ?? $estilosEstado['pendiente'];
                     $accion = $acciones[$pedido->estado] ?? null;
-                    $nombreCliente = $pedido->cliente_nombre_caja ?: ($pedido->cliente->name ?? 'Cliente en mostrador');
-                    $esCaja = $pedido->origen === \App\Models\Pedido::ORIGEN_CAJA;
+                    $nombreCliente = $pedido->nombre_cliente;
+                    $codigoCliente = $pedido->codigo_cliente;
+                    $esCaja = $pedido->esDeEmpleado();
                 @endphp
                 <article class="pedido-card relative flex flex-col overflow-hidden rounded-card bg-uch-surface shadow-uch-card">
                     <div class="h-1 w-full {{ $estilo['barra'] }}"></div>
@@ -109,11 +110,17 @@
                                     <span class="material-symbols-outlined text-[15px]">person</span>
                                     <span class="truncate">{{ $nombreCliente }}</span>
                                 </p>
+                                @if ($codigoCliente)
+                                    <p class="mt-0.5 flex items-center gap-1 text-body-sm text-uch-muted">
+                                        <span class="material-symbols-outlined text-[15px]">id_card</span>
+                                        <span class="truncate">Código: {{ $codigoCliente }}</span>
+                                    </p>
+                                @endif
                                 <div class="mt-2 flex flex-wrap items-center gap-1.5">
                                     @if ($esCaja)
                                         <span class="inline-flex items-center gap-1 rounded-full bg-uch-cyan/15 px-2 py-0.5 text-[11px] font-bold text-[#0060A9]">
                                             <span class="material-symbols-outlined text-[13px]">storefront</span>
-                                            Mostrador · Caja
+                                            Empleado · Mostrador
                                         </span>
                                         <span class="rounded-full bg-uch-bg px-2 py-0.5 text-[11px] font-semibold text-uch-muted">
                                             {{ $pedido->tipo_consumo === 'llevar' ? 'Para llevar' : 'En salón' }}
@@ -121,7 +128,7 @@
                                     @else
                                         <span class="inline-flex items-center gap-1 rounded-full bg-uch-blue/10 px-2 py-0.5 text-[11px] font-bold text-uch-blue">
                                             <span class="material-symbols-outlined text-[13px]">language</span>
-                                            Web · Pagado
+                                            Cliente · Web
                                         </span>
                                     @endif
                                 </div>

@@ -107,6 +107,105 @@
     .btn-filtro-uch {
         transition: all 0.25s ease;
     }
+
+    /* Barra lateral colapsada: se expande al pasar el cursor por encima */
+    .sidebar-panel {
+        width: 76px;
+        transition: width 280ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .sidebar-label {
+        max-width: 0;
+        margin-left: 0;
+        opacity: 0;
+        overflow: hidden;
+        white-space: nowrap;
+        transition: max-width 280ms cubic-bezier(0.22, 1, 0.36, 1),
+            margin-left 280ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease;
+    }
+
+    .sidebar-section-title {
+        max-height: 0;
+        margin-bottom: 0;
+        padding-left: 0;
+        padding-right: 0;
+        opacity: 0;
+        overflow: hidden;
+        white-space: nowrap;
+        transition: max-height 280ms cubic-bezier(0.22, 1, 0.36, 1),
+            margin-bottom 280ms ease, padding 280ms ease, opacity 180ms ease;
+    }
+
+    .sidebar-badge {
+        max-width: 0;
+        max-height: 0;
+        margin-left: 0;
+        padding: 0;
+        opacity: 0;
+        overflow: hidden;
+        white-space: nowrap;
+        transition: max-width 280ms cubic-bezier(0.22, 1, 0.36, 1),
+            max-height 280ms ease, margin-left 280ms ease, padding 280ms ease,
+            opacity 180ms ease;
+    }
+
+    .sidebar-link,
+    .sidebar-user,
+    .sidebar-action {
+        justify-content: center;
+    }
+
+    .topbar-operacion {
+        left: 76px;
+        transition: left 280ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .main-operacion {
+        padding-left: 76px;
+        transition: padding-left 280ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @media (min-width: 1024px) {
+        body:has(.sidebar-panel:hover, .sidebar-panel:focus-within) .sidebar-panel {
+            width: 248px;
+        }
+
+        body:has(.sidebar-panel:hover, .sidebar-panel:focus-within) .sidebar-label {
+            max-width: 220px;
+            margin-left: 12px;
+            opacity: 1;
+        }
+
+        body:has(.sidebar-panel:hover, .sidebar-panel:focus-within) .sidebar-section-title {
+            max-height: 24px;
+            margin-bottom: 8px;
+            padding-left: 8px;
+            padding-right: 8px;
+            opacity: 1;
+        }
+
+        body:has(.sidebar-panel:hover, .sidebar-panel:focus-within) .sidebar-badge {
+            max-width: 40px;
+            max-height: 24px;
+            margin-left: 8px;
+            padding: 2px 8px;
+            opacity: 1;
+        }
+
+        body:has(.sidebar-panel:hover, .sidebar-panel:focus-within) .sidebar-link,
+        body:has(.sidebar-panel:hover, .sidebar-panel:focus-within) .sidebar-user,
+        body:has(.sidebar-panel:hover, .sidebar-panel:focus-within) .sidebar-action {
+            justify-content: flex-start;
+        }
+
+        body:has(.sidebar-panel:hover, .sidebar-panel:focus-within) .topbar-operacion {
+            left: 248px;
+        }
+
+        body:has(.sidebar-panel:hover, .sidebar-panel:focus-within) .main-operacion {
+            padding-left: 248px;
+        }
+    }
 }
 
 @keyframes aparecerTarjeta {
